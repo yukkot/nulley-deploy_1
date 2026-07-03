@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { siteData } from '@/lib/site-data';
 import ThemeToggle from '@/components/theme-toggle';
 import { isLoggedIn, clearToken, AUTH_EVENT } from '@/lib/auth';
+import { withBasePath } from '@/lib/base-path';
 
 const ADMIN_LINKS = [
   { href: '/admin/create-researcher', label: 'New Researcher', title: 'Create new researcher' },
@@ -119,7 +120,7 @@ export default function TopNav() {
           <ThemeToggle />
 
           <div className="brand-logo" aria-label="UCN crest">
-            <img src="/assets/images/profile/Escudo-UCN-Logos.png" alt="UCN crest" />
+            <img src={withBasePath("/assets/images/profile/Escudo-UCN-Logos.png")} alt="UCN crest" />
           </div>
         </div>
 
@@ -174,7 +175,7 @@ export default function TopNav() {
           <div className="mobile-menu__footer">
             <ThemeToggle />
             <div className="brand-logo" aria-label="UCN crest">
-              <img src="/assets/images/profile/Escudo-UCN-Logos.png" alt="UCN crest" />
+              <img src={withBasePath("/assets/images/profile/Escudo-UCN-Logos.png")} alt="UCN crest" />
             </div>
           </div>
         </div>
