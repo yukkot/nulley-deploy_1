@@ -1,17 +1,4 @@
-// Cliente centralizado para todas las llamadas al backend.
-// Se usa tanto desde Server Components como desde Client Components.
-//
-// IMPORTANTE (Docker): el backend se alcanza por DOS caminos distintos según
-// dónde se ejecute el fetch:
-//   - En el SERVIDOR de Next (server components, dentro del contenedor) hay
-//     que usar la URL interna de la red Docker, p. ej. http://backend:3001.
-//     Se lee de API_URL_INTERNAL (variable NO pública, solo del servidor).
-//   - En el NAVEGADOR del usuario hay que usar la URL pública del backend
-//     (p. ej. http://IP-del-servidor:3001 o https://api.tudominio.cl). Se lee
-//     de NEXT_PUBLIC_API_URL, que Next hornea en el bundle en build-time.
-//
-// `typeof window === 'undefined'` es true cuando el código corre en el
-// servidor, y false en el navegador. Así elegimos la URL correcta en cada caso.
+
 function resolveApiUrl() {
   if (typeof window === 'undefined') {
     // Server-side: prioriza la URL interna; si no está, cae a la pública.
@@ -33,27 +20,21 @@ function getAuthHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-// Si el token expiró o es inválido (401), limpiamos la sesión en el cliente
-// y avisamos a la barra de navegación para que muestre "Sign in" otra vez.
+
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 function handleUnauthorized() {
   if (typeof window === 'undefined') return;
   window.localStorage.removeItem(TOKEN_KEY);
   window.dispatchEvent(new Event(AUTH_EVENT));
-  // Si estamos dentro del área admin, llevamos al login.
-  if (window.location.pathname.startsWith('/admin') &&
-      window.location.pathname !== '/admin/login') {
-    window.location.href = '/admin/login?expired=1';
+  const adminPath = `${BASE_PATH}/admin`;
+  const loginPath = `${BASE_PATH}/admin/login`;
+  if (window.location.pathname.startsWith(adminPath) &&
+      window.location.pathname !== loginPath) {
+    window.location.href = `${loginPath}?expired=1`;
   }
 }
 
-/**
- * fetchAPI: versión "suave" que devuelve null en error (compatibilidad con
- * el código existente que hace `const data = await fetchAPI(...)` y comprueba
- * si es null). Maneja el 401 limpiando la sesión.
- *
- * Para acciones donde necesitas saber EXACTAMENTE qué falló (formularios de
- * admin), usa `fetchAPIStrict` más abajo, que lanza un error con el mensaje.
- */
 export async function fetchAPI(endpoint, options = {}) {
   const url = `${resolveApiUrl()}${endpoint}`;
   try {
@@ -83,11 +64,6 @@ export async function fetchAPI(endpoint, options = {}) {
   }
 }
 
-/**
- * fetchAPIStrict: para acciones (POST de admin, uploads) donde el usuario
- * necesita feedback claro. Lanza un Error con un mensaje legible en vez de
- * devolver null silenciosamente. Maneja 401 igual que la versión suave.
- */
 export async function fetchAPIStrict(endpoint, options = {}) {
   const url = `${resolveApiUrl()}${endpoint}`;
   let response;

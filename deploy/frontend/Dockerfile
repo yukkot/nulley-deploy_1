@@ -11,17 +11,14 @@ RUN npm ci
 
 COPY . .
 
-# IMPORTANTE: NEXT_PUBLIC_API_URL se "hornea" en el bundle en tiempo de
-# BUILD (no de runtime), porque Next.js sustituye las variables
-# NEXT_PUBLIC_* durante la compilación. Por eso se pasa como build arg.
-# Debe apuntar a la URL PÚBLICA del backend a la que el NAVEGADOR del
-# usuario podrá llegar (p. ej. https://api.tudominio.cl), NO a
-# http://backend:3001 (ese nombre solo resuelve dentro de la red Docker).
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
-RUN npm run build
+ARG BASE_PATH=""
+ENV BASE_PATH=$BASE_PATH
+ENV NEXT_PUBLIC_BASE_PATH=$BASE_PATH
 
+RUN npm run build
 
 # ---------- Stage 2: runtime ----------
 FROM node:20-alpine AS runner
