@@ -1,0 +1,443 @@
+FRONTEND 
+# Executive Summary
+
+**Project:** Nulley-Frontend-Navegador — Next.js 14 academic researcher management portal.
+
+This is a well-intentioned project with clean visual design and reasonable component decomposition. However, it is **not production-ready**. The most critical issue is the **complete absence of authentication and authorization** on all admin routes — anyone can create researchers, upload Excel files, and view import history. Beyond that, the project has no tests, no error boundaries, no caching strategy, significant code duplication, several empty/dead files, and heavy use of inline styles that undermine maintainability. While the CSS theming and chart visualizations show attention to UX, the engineering fundamentals require substantial work before deployment.
+
+# Top Critical Findings
+
+| # | Severity | Finding |
+|---|----------|---------|
+| 1 | **Critical** | Zero authentication/authorization on `/admin/*` routes |
+| 2 | **High** | No tests — zero test files, no test framework configured |
+| 3 | **High** | Client-side data fetching with no caching, no deduplication, no timeout |
+| 4 | **High** | `fetchAPI` silently returns `null` on all errors, losing error context |
+| 5 | **Medium** | Duplicate server/client code in `imports-server.js` vs `use-imports.js` |
+| 6 | **Medium** | Empty/dead file `lib/api-config.js` |
+| 7 | **Medium** | Dead code: `ResearcherSeriesChart` is fully implemented but never used |
+| 8 | **Medium** | Hardcoded "Mock data" label exposed in production charts (`simple-chart.js:85`) |
+| 9 | **Medium** | No React error boundaries — any runtime error crashes entire page |
+| 10 | **Medium** | No TypeScript — all `.js` files with no type safety |
+
+---
+
+# Detailed Findings
+
+## 1. Architecture and Design
+
+### 1.1 CRITICAL: No Authentication or Authorization
+- **File:** `app/admin/create-researcher/page.js`, `app/admin/upload-excel/page.js`, `app/admin/imports/page.js`, `app/admin/imports/[id]/page.js`, `components/top-nav.js:29-38`
+- **Evidence:** Admin links are rendered unconditionally in the nav bar. No login page, no session check, no middleware guard exists anywhere.
+- **Why it matters:** Any user can create researchers, upload arbitrary Excel files (bulk data ingestion), and view the full import history. This exposes the entire backend to unauthorized data modification.
+- **Fix:** Implement authentication (e.g., NextAuth.js), add a middleware that checks for a valid session on `/admin/*`, and protect admin API routes on the backend.
+
+### 1.2 Empty File: `lib/api-config.js`
+- **File:** `lib/api-config.js`
+- **Evidence:** The file contains only a blank line (line 1: empty). The import path exists in `jsconfig.json` paths but no code uses it.
+- **Why it matters:** Suggests incomplete refactoring. The actual API URL logic lives in `lib/fetch-api.js` instead.
+- **Fix:** Either remove the file or consolidate API configuration there and import from it.
+
+### 1.3 Duplicate Server/Client Code
+- **File:** `lib/imports-server.js:7-18` vs `lib/use-imports.js:7-19`
+- **Evidence:** Both files define an identical `fetchImportDetail(id)` function that calls `fetchAPI('/imports/${id}')` with nearly identical logging.
+- **Why it matters:** Violates DRY. Changes to import fetching must be made in two places.
+- **Fix:** Export a shared `fetchImportDetail` from one module and import it in both contexts.
+
+### 1.4 Underutilized Server Components
+- **File:** `app/estadisticas/page.js:1-2`
+- **Evidence:** The statistics page imports `GlobalYearlyChart` and `YearlyPerResearcherChart` — both `'use client'` components that fetch data in `useEffect`. Server-side data fetching with `fetchAPI` in `page.js` would be more efficient.
+- **Why it matters:** Client-side fetching means loading spinners on every navigation, no Next.js caching, and no SEO for chart data.
+- **Fix:** Fetch statistics data in the server component and pass it as props to client chart components.
+
+### 1.5 Mixed Concerns in Hook Files
+- **File:** `lib/use-researchers.js`
+- **Evidence:** Contains read hooks (`useResearchers`, `useResearcherDetail`) and write hooks (`useCreateResearcher`, `useCreateResearcherProfile`) in one file.
+- **Why it matters:** Reduces cohesion and makes the file harder to reason about.
+- **Fix:** Split into separate files: `use-researchers.js` (reads) and `create-researcher.js` (writes).
+
+---
+
+## 2. Code Quality
+
+### 2.1 Dead/Unused Code: `ResearcherSeriesChart`
+- **File:** `components/researcher-series-chart.js`
+- **Evidence:** Line 7-8 comment states: "Hoy no se muestra en la pagina de estadisticas, pero queda documentado como una variante reutilizable". No page imports this component.
+- **Why it matters:** Dead code that must be maintained, reviewed, and shipped. It also imports the `useResearcherSeries` hook which fires an API call that is never used.
+- **Fix:** Remove or archive until needed.
+
+### 2.2 Hardcoded "Mock data" Label
+- **File:** `components/simple-chart.js:85`
+- **Evidence:** `label: 'Mock data'` — a development placeholder exposed in production chart tooltips.
+- **Why it matters:** Users see "Mock data" in production, reducing trust and credibility.
+- **Fix:** Remove the label or make it configurable via props.
+
+### 2.3 Duplicated Platform Color Array
+- **File:** `components/researcher-series-chart.js:36-44` and `components/researcher-platforms-chart.js:33-42`
+- **Evidence:** Exactly the same 8-color array defined in both files.
+- **Why it matters:** DRY violation. Changing colors requires editing two files.
+- **Fix:** Extract to a shared constants file (e.g., `lib/chart-colors.js`).
+
+### 2.4 Unused Variable in `PlatformSelect`
+- **File:** `components/platform-select.js:7`
+- **Evidence:** `const { platforms, loading, error } = usePlatforms();` — `error` is destructured but never referenced in the render.
+- **Why it matters:** Minor but indicates code that isn't reviewed. The error state renders a generic disabled select instead of showing the error.
+- **Fix:** Either use `error` in the UI or remove the destructuring.
+
+### 2.5 Unnecessary Re-render Trigger
+- **File:** `components/yearly-per-researcher-chart.js:40`
+- **Evidence:** `setSelectedResearcherIndex((index) => index);` — a no-op state update that forces a re-render on every theme change.
+- **Why it matters:** Wastes CPU cycles and can cause chart flickering.
+- **Fix:** Remove the line; the component will re-render due to `theme` state change anyway.
+
+### 2.6 Inconsistent Language Mixing
+- **Files:** Multiple
+- **Evidence:** Component props and variables are in English (`handleCreateResearcher`, `handleSubmit`) but user-facing strings mix English and Spanish: `"Crear Investigador"` vs `"New Researcher"`, `"Cargando..."` vs `"Loading..."`.
+- **Why it matters:** Unprofessional appearance. Hard to maintain.
+- **Fix:** Choose one language (recommended: English for code, with i18n for UI text).
+
+### 2.7 Heavy Use of Inline Styles
+- **File:** Multiple components — `create-researcher-form.js`, `upload-excel-form.js`, `yearly-per-researcher-chart.js`
+- **Evidence:** Large inline style objects mixed with CSS class-based styling.
+- **Why it matters:** Inline styles cannot be cached, overridden by themes easily, or optimized by CSS-in-JS solutions. Creates maintenance burden.
+- **Fix:** Move all styling to CSS modules or at minimum CSS classes.
+
+### 2.8 Hardcoded Fallback for API URL in Multiple Places
+- **File:** `lib/fetch-api.js:5`, `components/upload-excel-form.js:50`
+- **Evidence:** `const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';` is defined in fetch-api.js but upload-excel-form.js duplicates: ``${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/upload/excel``.
+- **Why it matters:** Violates DRY. The upload form bypasses the centralized `fetchAPI` utility.
+- **Fix:** Use `fetchAPI` for the upload call, or at minimum import `API_URL` from a shared config.
+
+---
+
+## 3. Security
+
+### 3.1 CRITICAL: No Authentication on Admin Routes
+- **Severity:** Critical
+- **Location:** All `/admin/*` pages and nav links in `top-nav.js:29-38`
+- **Description:** There is no login mechanism, no session validation, no middleware guard. Admin functionality is freely accessible.
+- **Attack Scenario:** Any visitor can navigate to `/admin/create-researcher` and create arbitrary researchers, or go to `/admin/upload-excel` and upload malicious Excel files that could contain formula injection, large payloads for DoS, or manipulate the database at scale.
+- **Fix:** Implement NextAuth.js or similar. Add a `middleware.js` that checks for authentication on `/admin/*`. Ensure backend also validates authorization for all admin endpoints.
+
+### 3.2 MEDIUM: Hardcoded API URL in Client Code
+- **Severity:** Medium
+- **Location:** `lib/fetch-api.js:5`, `components/upload-excel-form.js:50`
+- **Description:** The `NEXT_PUBLIC_API_URL` fallback hardcodes `http://localhost:3000`. In production, this would expose the internal API URL to clients.
+- **Attack Scenario:** If the production env var is missing, the client will try to connect to `localhost:3000` (which is the user's own machine). An attacker could set up a fake backend on the user's machine via another vector and intercept data.
+- **Fix:** Remove the fallback and crash at build time if the env var is not set. Validate configuration during build.
+
+### 3.3 MEDIUM: No Input Validation Admin Routes
+- **Severity:** Medium
+- **Location:** `components/create-researcher-form.js`, `components/upload-excel-form.js`
+- **Description:** Client-side validation exists (empty check, MIME type check) but there's no evidence of server-side validation. The XLSX library (`xlsx`) processes files client-side but upload sends raw binary.
+- **Attack Scenario:** A user can modify the MIME type of a non-Excel file and upload a malicious payload (e.g., a ZIP bomb, script file) to the backend.
+- **Fix:** The backend must validate file content (not just MIME type), enforce file size limits, and sanitize all text inputs.
+
+### 3.4 MEDIUM: Sensitive Data in Browser Console
+- **Severity:** Medium
+- **Location:** All `lib/*.js` files — extensive `console.log` of API responses
+- **Evidence:** `console.log('Investigadores cargados:', result)` — logs the entire response including researcher names, IDs, and potentially PII.
+- **Attack Scenario:** In production, browser console logs are visible to any user with dev tools. PII like researcher names, external IDs, and publication metadata is exposed.
+- **Fix:** Remove or gate console logs behind `process.env.NODE_ENV === 'development'`.
+
+### 3.5 LOW: No CSRF Protection
+- **Severity:** Low
+- **Location:** Admin forms
+- **Description:** POST requests (create researcher, upload Excel) have no CSRF tokens.
+- **Attack Scenario:** A malicious site could trick an authenticated admin into submitting a form that creates a researcher or uploads a file (once auth is implemented).
+- **Fix:** Add CSRF tokens when implementing authentication.
+
+---
+
+## 4. Error Handling
+
+### 4.1 HIGH: Silent Failure in `fetchAPI`
+- **File:** `lib/fetch-api.js:22-23, 28-29`
+- **Evidence:** `return null;` on both HTTP errors and network exceptions. The caller cannot distinguish between `404 Not Found`, `500 Server Error`, and a network timeout.
+- **Why it matters:** Components show "No data" instead of "Server error — retry". Example: `useResearchers` sets an error but with a generic message "No se pudieron cargar" regardless of the actual cause.
+- **Fix:** Throw structured errors or return an object `{ error, status, data }` instead of `null`.
+
+### 4.2 MEDIUM: No Error Boundaries
+- **File:** No `error.js` or `ErrorBoundary` component exists anywhere.
+- **Evidence:** An uncaught runtime error in any component (e.g., accessing `data[0].year` when `data` is null) will crash the entire Next.js application.
+- **Why it matters:** In production, this shows a white screen of death to users.
+- **Fix:** Add error boundaries at the layout level and individual page levels using Next.js `error.js` conventions.
+
+### 4.3 MEDIUM: No Retry or Timeout Logic
+- **File:** `lib/fetch-api.js`
+- **Evidence:** No `AbortController`, no `Promise.race` with timeout, no retry wrapper.
+- **Why it matters:** If the backend is slow or temporarily down, requests hang indefinitely. The UI shows a perpetual loading spinner.
+- **Fix:** Add a configurable timeout (e.g., 10s) to `fetch` calls and an optional retry mechanism for transient failures.
+
+### 4.4 LOW: No Loading States in Server Pages
+- **File:** `app/admin/imports/page.js:17`
+- **Evidence:** `const imports = (await fetchAPI('/imports')) || [];` — if the fetch is slow, the page blocks rendering until it completes, showing nothing to the user.
+- **Why it matters:** Perceived performance suffers. The browser waits for the full server response before painting anything.
+- **Fix:** Use Next.js `loading.js` for streaming suspension or implement skeleton states.
+
+---
+
+## 5. Performance
+
+### 5.1 MEDIUM: Inefficient Nested `find` in Chart Data Processing
+- **File:** `components/researcher-series-chart.js:32-34`, `researcher-platforms-chart.js:29-31`, `yearly-per-researcher-chart.js:76-78`
+- **Evidence:** For each year in `sortedYears`, a linear `find` is called on the `data` array:
+  ```js
+  const counts = sortedYears.map((year) => {
+    const point = platform.data?.find((p) => p.year === year);
+    return point?.count ?? 0;
+  });
+  ```
+  This is O(years x platforms x data_points).
+- **Why it matters:** With many years and platforms (e.g., 20 years x 8 platforms x hundreds of data points), this creates noticeable lag on page load.
+- **Fix:** Build a `Map<year, count>` lookup first: `const yearMap = new Map(data.map(p => [p.year, p.count]));` then `sortedYears.map(y => yearMap.get(y) ?? 0)`.
+
+### 5.2 MEDIUM: No Data Caching
+- **File:** All hooks in `lib/*.js`
+- **Evidence:** Every `useEffect` fires an unconditional fetch on mount. No `react-query`, `SWR`, or custom caching.
+- **Why it matters:** Navigating away and back re-fetches all data. Multiple components mounted on the same page fetch the same endpoints separately (no deduplication).
+- **Fix:** Use `@tanstack/react-query` or `swr` for automatic caching, deduplication, and background refetching.
+
+### 5.3 LOW: No Image Optimization
+- **File:** `components/top-nav.js:46`
+- **Evidence:** `<img src="/assets/images/profile/Escudo-UCN-Logos.png" />` — uses native `<img>` instead of Next.js `<Image>` component.
+- **Why it matters:** No automatic optimization, no lazy loading, no responsive sizing.
+- **Fix:** Use `next/image`.
+
+---
+
+## 6. Concurrency
+
+### 6.1 LOW: Race Condition in Theme Toggle
+- **File:** `components/theme-toggle.js:10-16`
+- **Evidence:** The effect runs once on mount, reading `localStorage`. However, if a theme change occurs via another tab (broadcast channel), this component won't pick it up.
+- **Why it matters:** Low priority, but could cause inconsistent theme state across tabs.
+- **Fix:** Use `StorageEvent` listener or `BroadcastChannel` API to sync theme across tabs.
+
+---
+
+## 7. API Review
+
+### 7.1 MEDIUM: Bypassing Centralized API Client
+- **File:** `components/upload-excel-form.js:49-55`
+- **Evidence:** Direct `fetch()` call instead of using `fetchAPI()`:
+  ```js
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/upload/excel`,
+    { method: 'POST', body: formData }
+  );
+  ```
+- **Why it matters:** Missing features: no JSON content-type (correct for FormData), no error normalization, duplicate URL construction.
+- **Fix:** Enhance `fetchAPI` to support `FormData` (skip `Content-Type` header) and use it here.
+
+### 7.2 LOW: No API Versioning
+- **File:** All endpoint strings
+- **Evidence:** Endpoints like `/researchers`, `/statistics/global-yearly` have no version prefix (`/v1/researchers`).
+- **Why it matters:** Breaking backend changes will break the frontend without a migration path.
+- **Fix:** Add version prefix to all endpoints: `/api/v1/researchers`.
+
+---
+
+## 8. Testing
+
+### 8.1 CRITICAL: Zero Tests
+- **File:** `package.json`
+- **Evidence:** No test framework listed as dependency. No test files exist anywhere in the project. Scripts only include `dev`, `build`, `start`.
+- **Why it matters:** Zero test coverage means every deployment is a leap of faith. There is no regression safety net. Refactoring the chart data processing or adding auth could silently break existing functionality.
+- **Fix:** Add Jest + React Testing Library. At minimum, add:
+  1. Unit tests for `formatDate` and `getPublicationCount` (pure functions)
+  2. Component tests for `ContentCard`, `PlatformSelect`, `ThemeToggle`
+  3. Integration test for form submission flows
+
+---
+
+## 9. DevOps
+
+### 9.1 MEDIUM: No Linting or Type Checking
+- **File:** `package.json`
+- **Evidence:** No `lint`, `typecheck`, or `format` scripts.
+- **Why it matters:** Inconsistent code style, potential bugs, no automated quality gates.
+- **Fix:** Add ESLint + Prettier configuration and scripts.
+
+### 9.2 MEDIUM: No CI/CD Pipeline
+- **Evidence:** No `.github/workflows/`, no CI configuration.
+- **Why it matters:** No automated build verification, no test execution, no deployment automation.
+- **Fix:** Set up GitHub Actions to run lint, typecheck, and tests on PRs.
+
+### 9.3 LOW: No Environment Validation
+- **File:** `lib/fetch-api.js:5`, `next.config.mjs`
+- **Evidence:** The app silently falls back to `localhost:3000` if `NEXT_PUBLIC_API_URL` is missing.
+- **Why it matters:** Production deployment will silently connect to the wrong backend if env vars are misconfigured.
+- **Fix:** Add runtime validation that crashes early if required env vars are missing. Use `next.config.mjs` `env` or runtime config validation.
+
+---
+
+# Technical Debt Assessment
+
+| Item | Impact | Effort to Fix |
+|------|--------|---------------|
+| No auth system | Critical | High (3-5 days) |
+| No test suite | High | High (5-10 days) |
+| No TypeScript | Medium | High (migration) |
+| `api-config.js` empty file | Low | Trivial |
+| `imports-server.js` duplicate | Low | Trivial (5 min) |
+| Dead `ResearcherSeriesChart` | Low | Trivial (remove) |
+| "Mock data" label | Low | Trivial (1 line) |
+| Inline styles everywhere | Medium | Medium |
+| Inefficient `find` loops | Low | Trivial (fix) |
+| Mixed language strings | Low | Medium |
+| No caching strategy | High | Medium (add SWR/React Query) |
+| No error boundaries | Medium | Low |
+| No loading.js files | Low | Low |
+
+---
+
+# Security Assessment
+
+| Severity | Count | Issues |
+|----------|-------|--------|
+| Critical | 1 | No auth on admin routes |
+| High | 0 | -- |
+| Medium | 3 | Hardcoded API fallback, no input sanitization, console data exposure |
+| Low | 2 | No CSRF, no rate limiting |
+
+---
+
+# Refactoring Roadmap
+
+## Immediate (must fix before production)
+1. **Implement authentication** — Add NextAuth.js or equivalent. Protect `/admin/*` with middleware.
+2. **Add error boundaries** — Create `error.js` at root and page levels.
+3. **Fix "Mock data" label** — Remove hardcoded placeholder from `simple-chart.js`.
+4. **Remove dead code** — Delete unused `ResearcherSeriesChart` component and empty `api-config.js`.
+5. **Add test framework** — Install Jest + RTL, write tests for critical pure functions.
+6. **Add environment validation** — Crash at build time if `NEXT_PUBLIC_API_URL` is not set.
+
+## Short Term
+7. **Add data caching** — Replace `useEffect` + `fetch` with `@tanstack/react-query` or `swr`.
+8. **Fix inefficient `find` loops** — Replace with `Map` lookup in chart components.
+9. **Remove duplicate code** — Consolidate `fetchImportDetail`, remove inline style duplication.
+10. **Consolidate language** — Choose one language (English) for all UI text.
+11. **Add linting** — ESLint + Prettier configuration and scripts.
+
+## Medium Term
+12. **Migrate to TypeScript** — Start with `tsconfig.json`, then migrate files incrementally.
+13. **Move inline styles to CSS modules** — Especially in forms and chart components.
+14. **Add CI/CD** — GitHub Actions for lint, test, build.
+15. **Add API versioning** — Prefix all endpoints with `/api/v1/`.
+16. **Server-side data fetching** — Move statistics fetching to server components.
+17. **Add next/image optimization** — Replace `<img>` tags.
+
+## Long Term
+18. **Add i18n support** — For a bilingual application (English/Spanish).
+19. **Add accessibility audit** — Ensure ARIA labels, keyboard navigation, screen reader support.
+20. **Performance budget** — Implement Lighthouse CI, bundle analysis.
+21. **Add monitoring** — Error tracking (Sentry), performance monitoring.
+
+---
+
+# Production Readiness Assessment
+
+| Score | Area |
+|-------|------|
+| **3/10** | **Overall Production Readiness** |
+
+## Main Deployment Risks
+1. **Unauthorized data access** — Anyone can create researchers, upload files, view import history. This is a showstopper.
+2. **No regression safety** — Zero tests means every deploy risks breaking existing functionality.
+3. **Fragile error handling** — Silent failures, no error boundaries, no retry logic — the app could show a white screen at any time.
+4. **No performance baseline** — No caching, no bundle analysis, no monitoring. Under load, repeated API calls could overwhelm the backend.
+5. **Configuration risks** — Missing env vars fail silently, connecting to wrong backend.
+
+## Conditions Required Before Production Release
+1. Authentication implemented on all admin routes
+2. Error boundaries added at layout and page level
+3. At least smoke tests for critical paths (homepage, statistics, admin forms)
+4. `NEXT_PUBLIC_API_URL` validation at build time
+5. Data caching solution implemented (React Query / SWR)
+6. Dead code removed, "Mock data" label fixed
+7. Linting configured and passing
+8. Build verified in production mode (`next build && next start`)
+
+---
+
+# Final Verdict
+
+**Would you approve this project for production deployment?**
+
+**No.**
+
+The project has a promising foundation — clean CSS architecture, sensible component tree, and well-documented README. However, the **complete absence of authentication** on admin functionality is a critical blocker that cannot be ignored. Additionally, the lack of tests, silent failure handling, absence of error boundaries, and no caching strategy make it unsuitable for production use by real users.
+
+If this project were deployed as-is:
+- Anyone on the internet could mass-create researchers in the database
+- A single unhandled runtime error would crash the entire application for all users
+- There would be no way to verify that a deployment didn't break existing features
+- Performance would degrade linearly with data volume due to inefficient data processing
+
+The good news is that the **structural foundation is solid** — the component separation, the centralized API client, the server/client component boundary, and the theme system are all good decisions. The issues are in the **completeness** layer: auth, testing, error handling, caching, and polish. With the roadmap above, this project could reach production readiness in approximately 2-4 weeks of focused engineering work.
+
+
+
+
+
+
+
+
+
+BACKEND
+================================================================
+REVISIÓN DE PROYECTO — SCOREBOARD RESUMIDO
+Proyecto: Research Publications Management API (NestJS)
+Fecha: 2026-06-14
+================================================================
+
+PUNTUACIONES POR CATEGORÍA (escala 1-10)
+-----------------------------------------
+Producción          5/10  — No listo
+Seguridad           3/10  — Crítico
+Mantenibilidad      6/10  — Aceptable
+Calidad de código   5/10  — Mejorable
+Testing             2/10  — Casi nulo
+Arquitectura        6/10  — Sólida con gaps
+Base de datos       5/10  — Sin migraciones
+API design          5/10  — Sin versioning
+Confiabilidad       4/10  — Race conditions
+DevOps              8/10  — Sin CI/CD
+Documentación       3/10  — Sin README
+Deuda técnica       7/10  — Alta (menor = mejor)
+
+
+HALLAZGOS POR SEVERIDAD
+========================
+
+[CRÍTICO] Sin autenticación en ningún endpoint
+
+[ALTO]    CORS wildcard — cualquier origen aceptado
+[ALTO]    Race condition en upsert de publicaciones
+[ALTO]    findAll() sin paginación — posible OOM
+[ALTO]    Sync síncrono — timeout en proxies a los 60s
+[ALTO]    Cero tests reales (solo stubs de CLI)
+
+[MEDIO]   Upload acepta application/octet-stream (cualquier binario)
+[MEDIO]   readFileSync en startup — bloquea el event loop
+[MEDIO]   Sin índice GIN en columna JSONB sources
+[MEDIO]   Uso masivo de any — TypeScript sin efecto
+
+
+[OK]      Sin SQL injection — TypeORM parametrizado correctamente
+[OK]      Sin secretos hardcodeados — todo por variables de entorno
+
+
+VEREDICTO FINAL
+===============
+¿Aprobado para producción? NO
+
+El proyecto muestra competencia técnica real y una base sólida,
+pero tiene dos bloqueos inaceptables para cualquier entorno productivo:
+(1) ausencia total de autenticación, y (2) un endpoint que trunca toda
+la base de datos sin protección alguna.
+
+Tiempo estimado de remediación: 1-3 semanas siguiendo el roadmap.
+
+================================================================

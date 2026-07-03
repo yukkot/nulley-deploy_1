@@ -1,0 +1,332 @@
+{
+  "globalYearly": [
+    {
+      "year": 2020,
+      "count": 43
+    },
+    {
+      "year": 2021,
+      "count": 45
+    },
+    {
+      "year": 2022,
+      "count": 54
+    },
+    {
+      "year": 2023,
+      "count": 39
+    },
+    {
+      "year": 2024,
+      "count": 34
+    },
+    {
+      "year": 2025,
+      "count": 27
+    }
+  ],
+  "yearlyPerResearcher": [
+    {
+      "fullName": "Carlos Manzano",
+      "points": [
+        {
+          "year": 2020,
+          "count": 1
+        },
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2024,
+          "count": 2
+        },
+        {
+          "year": 2025,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "fullName": "Carlos Monardes",
+      "points": [
+        {
+          "year": 2022,
+          "count": 2
+        },
+        {
+          "year": 2023,
+          "count": 2
+        },
+        {
+          "year": 2024,
+          "count": 2
+        },
+        {
+          "year": 2025,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "fullName": "Daniel San Martin",
+      "points": [
+        {
+          "year": 2020,
+          "count": 3
+        },
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2023,
+          "count": 1
+        },
+        {
+          "year": 2024,
+          "count": 3
+        },
+        {
+          "year": 2025,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "fullName": "Jorge Alfaro",
+      "points": [
+        {
+          "year": 2020,
+          "count": 5
+        },
+        {
+          "year": 2021,
+          "count": 5
+        },
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2023,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "fullName": "Juan Bekios",
+      "points": [
+        {
+          "year": 2021,
+          "count": 3
+        },
+        {
+          "year": 2022,
+          "count": 2
+        },
+        {
+          "year": 2023,
+          "count": 3
+        },
+        {
+          "year": 2024,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "fullName": "Patricio Ramirez",
+      "points": [
+        {
+          "year": 2020,
+          "count": 17
+        },
+        {
+          "year": 2021,
+          "count": 20
+        },
+        {
+          "year": 2022,
+          "count": 4
+        },
+        {
+          "year": 2023,
+          "count": 6
+        },
+        {
+          "year": 2024,
+          "count": 6
+        },
+        {
+          "year": 2025,
+          "count": 6
+        }
+      ]
+    },
+    {
+      "fullName": "Paul Leger",
+      "points": [
+        {
+          "year": 2020,
+          "count": 6
+        },
+        {
+          "year": 2021,
+          "count": 5
+        },
+        {
+          "year": 2022,
+          "count": 6
+        },
+        {
+          "year": 2023,
+          "count": 8
+        },
+        {
+          "year": 2024,
+          "count": 4
+        },
+        {
+          "year": 2025,
+          "count": 3
+        }
+      ]
+    },
+    {
+      "fullName": "Paulo Alves",
+      "points": [
+        {
+          "year": 2020,
+          "count": 1
+        },
+        {
+          "year": 2021,
+          "count": 1
+        },
+        {
+          "year": 2022,
+          "count": 5
+        },
+        {
+          "year": 2023,
+          "count": 5
+        },
+        {
+          "year": 2024,
+          "count": 6
+        },
+        {
+          "year": 2025,
+          "count": 2
+        }
+      ]
+    },
+    {
+      "fullName": "Pedro Reyes",
+      "points": [
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2024,
+          "count": 1
+        },
+        {
+          "year": 2025,
+          "count": 2
+        }
+      ]
+    },
+    {
+      "fullName": "Sarfaraz Hashemkhani",
+      "points": [
+        {
+          "year": 2020,
+          "count": 10
+        },
+        {
+          "year": 2021,
+          "count": 11
+        },
+        {
+          "year": 2022,
+          "count": 17
+        },
+        {
+          "year": 2023,
+          "count": 18
+        },
+        {
+          "year": 2024,
+          "count": 9
+        },
+        {
+          "year": 2025,
+          "count": 11
+        }
+      ]
+    }
+  ],
+  "researcherSeries": [
+    {
+      "platform": "WOS",
+      "data": [
+        {
+          "year": 2020,
+          "count": 22
+        },
+        {
+          "year": 2021,
+          "count": 24
+        },
+        {
+          "year": 2022,
+          "count": 33
+        },
+        {
+          "year": 2023,
+          "count": 32
+        },
+        {
+          "year": 2024,
+          "count": 22
+        },
+        {
+          "year": 2025,
+          "count": 21
+        }
+      ]
+    },
+    {
+      "platform": "SCOPUS",
+      "data": [
+        {
+          "year": 2020,
+          "count": 21
+        },
+        {
+          "year": 2021,
+          "count": 21
+        },
+        {
+          "year": 2022,
+          "count": 21
+        },
+        {
+          "year": 2023,
+          "count": 7
+        },
+        {
+          "year": 2024,
+          "count": 12
+        },
+        {
+          "year": 2025,
+          "count": 6
+        }
+      ]
+    }
+  ]
+}

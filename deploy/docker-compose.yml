@@ -1,0 +1,130 @@
+# =====================================================================
+# Nulley — despliegue completo en producción
+# =====================================================================
+# Levanta 4 servicios:
+#   postgres  → base relacional (investigadores, publicaciones, etc.)
+#   mongo     → auditoría schemaless (importaciones de Excel, snapshots)
+#   backend   → API NestJS
+#   frontend  → portal Next.js
+#
+# Uso:
+#   1. Copia .env.example a .env y rellena los valores reales.
+#   2. docker compose up -d --build
+#   3. (solo la 1ª vez) carga los datos: ver README-DEPLOY.md
+# =====================================================================
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: nulley-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # NOTA: la base arranca VACÍA a propósito. El backend crea todo el
+      # esquema automáticamente al iniciar (DB_SYNCHRONIZE=true), y los datos
+      # se cargan después importando el Excel desde el panel de admin.
+      # Si en el futuro quisieras precargar un dump, monta aquí una carpeta
+      # con archivos .sql: ./initdb/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # No exponemos el puerto al host en producción: solo el backend, dentro
+    # de la red interna, necesita hablar con Postgres. Descomenta si
+    # necesitas conectarte con un cliente externo (pgAdmin, DBeaver, etc.).
+    # ports:
+    #   - "5432:5432"
+
+  mongo:
+    image: mongo:7
+    container_name: nulley-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # ports:
+    #   - "27017:27017"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nulley-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      # Crea el esquema de la base automáticamente al arrancar (base vacía →
+      # TypeORM genera todas las tablas). Los datos se importan luego por el
+      # Excel desde el panel de admin. Ver src/config/postgres.config.ts.
+      DB_SYNCHRONIZE: "true"
+      # --- PostgreSQL: el host es el NOMBRE del servicio en esta red ---
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      # --- MongoDB ---
+      MONGO_URI: mongodb://mongo:27017/research_imports
+      # --- Autenticación admin / JWT ---
+      ADMIN_USER: ${ADMIN_USER}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      # --- APIs externas ---
+      WOS_API_KEY: ${WOS_API_KEY}
+      SCOPUS_API_KEY: ${SCOPUS_API_KEY}
+      # --- CORS: dominio(s) público(s) del frontend, separados por coma ---
+      FRONTEND_URL: ${FRONTEND_URL}
+    volumes:
+      # Monta el CSV de Scimago desde el host (archivo grande, no horneado
+      # en la imagen). Coloca scimago_journal_rank.csv en ./data del host.
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    ports:
+      # Exponemos el backend para que el navegador del usuario pueda llamarlo.
+      # En producción real, lo normal es ponerlo detrás de un reverse proxy
+      # (nginx/Traefik) con HTTPS y NO exponer el puerto directamente.
+      - "3001:3001"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # OJO: esta URL se hornea en el bundle en build-time. Debe ser la
+        # URL PÚBLICA del backend a la que llega el NAVEGADOR del usuario
+        # (no "http://backend:3001"). Cámbiala por tu dominio real.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    container_name: nulley-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:
+  mongo_data:

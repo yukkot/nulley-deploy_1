@@ -1,0 +1,20 @@
+node_modules
+dist
+*.tsbuildinfo
+.git
+.gitignore
+.env
+.env.*.local
+npm-debug.log*
+*.log
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+# Backups grandes: se cargan por separado (initdb / mongorestore), no
+# tienen por qué entrar en la imagen del backend.
+backup_postgres.sql
+backup_mongo.archive
+snapshots-backup.gz
+README.md
+SETUP.md

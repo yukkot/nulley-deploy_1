@@ -1,0 +1,1640 @@
+{
+  "researchers": [
+    {
+      "id": "mock-researcher-00",
+      "firstName": "Carlos",
+      "lastName": "Manzano",
+      "fullName": "Carlos Manzano",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-00",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "MIK-4669-2025",
+          "publications": [
+            {
+              "year": 2022,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-00",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "57221263468",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 2
+            },
+            {
+              "year": 2025,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2022,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 2
+            },
+            {
+              "year": 2025,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "mock-researcher-01",
+      "firstName": "Carlos",
+      "lastName": "Monardes",
+      "fullName": "Carlos Monardes",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-01",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "O-6716-2018",
+          "publications": [
+            {
+              "year": 2022,
+              "count": 2
+            },
+            {
+              "year": 2023,
+              "count": 2
+            },
+            {
+              "year": 2024,
+              "count": 2
+            },
+            {
+              "year": 2025,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-01",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "57220876081",
+          "publications": []
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2022,
+              "count": 2
+            },
+            {
+              "year": 2023,
+              "count": 2
+            },
+            {
+              "year": 2024,
+              "count": 2
+            },
+            {
+              "year": 2025,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": []
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "mock-researcher-02",
+      "firstName": "Daniel",
+      "lastName": "San Martin",
+      "fullName": "Daniel San Martin",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-02",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "IRZ-2309-2023",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 2
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 2
+            },
+            {
+              "year": 2025,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-02",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "55734843800",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 2
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 2
+            },
+            {
+              "year": 2025,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "mock-researcher-03",
+      "firstName": "Jorge",
+      "lastName": "Alfaro",
+      "fullName": "Jorge Alfaro",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-03",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "AAP-2834-2021",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 1
+            },
+            {
+              "year": 2021,
+              "count": 3
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-03",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "54790826500",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 4
+            },
+            {
+              "year": 2021,
+              "count": 2
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 1
+            },
+            {
+              "year": 2021,
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 4
+            },
+            {
+              "year": 2021,
+              "count": 2
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "mock-researcher-04",
+      "firstName": "Juan",
+      "lastName": "Bekios",
+      "fullName": "Juan Bekios",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-04",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "HTW-7720-2023",
+          "publications": [
+            {
+              "year": 2021,
+              "count": 1
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-04",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "36992965400",
+          "publications": [
+            {
+              "year": 2021,
+              "count": 2
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 2
+            },
+            {
+              "year": 2024,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2021,
+              "count": 1
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": [
+            {
+              "year": 2021,
+              "count": 2
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 2
+            },
+            {
+              "year": 2024,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "mock-researcher-05",
+      "firstName": "Patricio",
+      "lastName": "Ramirez",
+      "fullName": "Patricio Ramirez",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-05",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "K-8279-2014",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 8
+            },
+            {
+              "year": 2021,
+              "count": 4
+            },
+            {
+              "year": 2022,
+              "count": 3
+            },
+            {
+              "year": 2023,
+              "count": 6
+            },
+            {
+              "year": 2024,
+              "count": 2
+            },
+            {
+              "year": 2025,
+              "count": 4
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-05",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "57202771208",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 9
+            },
+            {
+              "year": 2021,
+              "count": 16
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 4
+            },
+            {
+              "year": 2025,
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 8
+            },
+            {
+              "year": 2021,
+              "count": 4
+            },
+            {
+              "year": 2022,
+              "count": 3
+            },
+            {
+              "year": 2023,
+              "count": 6
+            },
+            {
+              "year": 2024,
+              "count": 2
+            },
+            {
+              "year": 2025,
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 9
+            },
+            {
+              "year": 2021,
+              "count": 16
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 4
+            },
+            {
+              "year": 2025,
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "mock-researcher-06",
+      "firstName": "Paul",
+      "lastName": "Leger",
+      "fullName": "Paul Leger",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-06",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "Q-6174-2017",
+          "publications": [
+            {
+              "year": 2021,
+              "count": 5
+            },
+            {
+              "year": 2022,
+              "count": 4
+            },
+            {
+              "year": 2023,
+              "count": 5
+            },
+            {
+              "year": 2024,
+              "count": 3
+            },
+            {
+              "year": 2025,
+              "count": 3
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-06",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "36087550600",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 6
+            },
+            {
+              "year": 2022,
+              "count": 2
+            },
+            {
+              "year": 2023,
+              "count": 3
+            },
+            {
+              "year": 2024,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2021,
+              "count": 5
+            },
+            {
+              "year": 2022,
+              "count": 4
+            },
+            {
+              "year": 2023,
+              "count": 5
+            },
+            {
+              "year": 2024,
+              "count": 3
+            },
+            {
+              "year": 2025,
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 6
+            },
+            {
+              "year": 2022,
+              "count": 2
+            },
+            {
+              "year": 2023,
+              "count": 3
+            },
+            {
+              "year": 2024,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "mock-researcher-07",
+      "firstName": "Paulo",
+      "lastName": "Alves",
+      "fullName": "Paulo Alves",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-07",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "E-6251-2018",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 1
+            },
+            {
+              "year": 2021,
+              "count": 1
+            },
+            {
+              "year": 2022,
+              "count": 4
+            },
+            {
+              "year": 2023,
+              "count": 4
+            },
+            {
+              "year": 2024,
+              "count": 3
+            },
+            {
+              "year": 2025,
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-07",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "57353325300",
+          "publications": [
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 3
+            }
+          ]
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 1
+            },
+            {
+              "year": 2021,
+              "count": 1
+            },
+            {
+              "year": 2022,
+              "count": 4
+            },
+            {
+              "year": 2023,
+              "count": 4
+            },
+            {
+              "year": 2024,
+              "count": 3
+            },
+            {
+              "year": 2025,
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": [
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 3
+            }
+          ]
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "mock-researcher-08",
+      "firstName": "Pedro",
+      "lastName": "Reyes",
+      "fullName": "Pedro Reyes",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-08",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "JOK-7779-2023",
+          "publications": [
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 1
+            },
+            {
+              "year": 2025,
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-08",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "5797986530",
+          "publications": []
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2024,
+              "count": 1
+            },
+            {
+              "year": 2025,
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": []
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "mock-researcher-09",
+      "firstName": "Sarfaraz",
+      "lastName": "Hashemkhani",
+      "fullName": "Sarfaraz Hashemkhani",
+      "profiles": [
+        {
+          "id": "mock-profile-wos-09",
+          "platform": {
+            "id": "platform-wos",
+            "name": "WOS",
+            "code": "WOS"
+          },
+          "externalId": "AAA-9918-2021",
+          "publications": [
+            {
+              "year": 2020,
+              "count": 10
+            },
+            {
+              "year": 2021,
+              "count": 10
+            },
+            {
+              "year": 2022,
+              "count": 16
+            },
+            {
+              "year": 2023,
+              "count": 14
+            },
+            {
+              "year": 2024,
+              "count": 9
+            },
+            {
+              "year": 2025,
+              "count": 8
+            }
+          ]
+        },
+        {
+          "id": "mock-profile-sco-09",
+          "platform": {
+            "id": "platform-sco",
+            "name": "SCOPUS",
+            "code": "SCOPUS"
+          },
+          "externalId": "50562420500",
+          "publications": [
+            {
+              "year": 2021,
+              "count": 1
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 4
+            },
+            {
+              "year": 2025,
+              "count": 3
+            }
+          ]
+        }
+      ],
+      "platforms": [
+        {
+          "name": "WOS",
+          "data": [
+            {
+              "year": 2020,
+              "count": 10
+            },
+            {
+              "year": 2021,
+              "count": 10
+            },
+            {
+              "year": 2022,
+              "count": 16
+            },
+            {
+              "year": 2023,
+              "count": 14
+            },
+            {
+              "year": 2024,
+              "count": 9
+            },
+            {
+              "year": 2025,
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "SCOPUS",
+          "data": [
+            {
+              "year": 2021,
+              "count": 1
+            },
+            {
+              "year": 2022,
+              "count": 1
+            },
+            {
+              "year": 2023,
+              "count": 4
+            },
+            {
+              "year": 2025,
+              "count": 3
+            }
+          ]
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z",
+      "updatedAt": "2025-12-01T00:00:00.000Z"
+    }
+  ],
+  "profiles": [
+    {
+      "_id": "mock-profile-wos-00",
+      "id": "mock-profile-wos-00",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "MIK-4669-2025",
+      "researcher": {
+        "id": "mock-researcher-00",
+        "firstName": "Carlos",
+        "lastName": "Manzano"
+      },
+      "publications": [
+        {
+          "year": 2022,
+          "count": 1
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-00",
+      "id": "mock-profile-sco-00",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "57221263468",
+      "researcher": {
+        "id": "mock-researcher-00",
+        "firstName": "Carlos",
+        "lastName": "Manzano"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 1
+        },
+        {
+          "year": 2024,
+          "count": 2
+        },
+        {
+          "year": 2025,
+          "count": 1
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-wos-01",
+      "id": "mock-profile-wos-01",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "O-6716-2018",
+      "researcher": {
+        "id": "mock-researcher-01",
+        "firstName": "Carlos",
+        "lastName": "Monardes"
+      },
+      "publications": [
+        {
+          "year": 2022,
+          "count": 2
+        },
+        {
+          "year": 2023,
+          "count": 2
+        },
+        {
+          "year": 2024,
+          "count": 2
+        },
+        {
+          "year": 2025,
+          "count": 1
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-01",
+      "id": "mock-profile-sco-01",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "57220876081",
+      "researcher": {
+        "id": "mock-researcher-01",
+        "firstName": "Carlos",
+        "lastName": "Monardes"
+      },
+      "publications": [],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-wos-02",
+      "id": "mock-profile-wos-02",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "IRZ-2309-2023",
+      "researcher": {
+        "id": "mock-researcher-02",
+        "firstName": "Daniel",
+        "lastName": "San Martin"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 2
+        },
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2024,
+          "count": 2
+        },
+        {
+          "year": 2025,
+          "count": 1
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-02",
+      "id": "mock-profile-sco-02",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "55734843800",
+      "researcher": {
+        "id": "mock-researcher-02",
+        "firstName": "Daniel",
+        "lastName": "San Martin"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 1
+        },
+        {
+          "year": 2023,
+          "count": 1
+        },
+        {
+          "year": 2024,
+          "count": 1
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-wos-03",
+      "id": "mock-profile-wos-03",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "AAP-2834-2021",
+      "researcher": {
+        "id": "mock-researcher-03",
+        "firstName": "Jorge",
+        "lastName": "Alfaro"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 1
+        },
+        {
+          "year": 2021,
+          "count": 3
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-03",
+      "id": "mock-profile-sco-03",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "54790826500",
+      "researcher": {
+        "id": "mock-researcher-03",
+        "firstName": "Jorge",
+        "lastName": "Alfaro"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 4
+        },
+        {
+          "year": 2021,
+          "count": 2
+        },
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2023,
+          "count": 1
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-wos-04",
+      "id": "mock-profile-wos-04",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "HTW-7720-2023",
+      "researcher": {
+        "id": "mock-researcher-04",
+        "firstName": "Juan",
+        "lastName": "Bekios"
+      },
+      "publications": [
+        {
+          "year": 2021,
+          "count": 1
+        },
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2023,
+          "count": 1
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-04",
+      "id": "mock-profile-sco-04",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "36992965400",
+      "researcher": {
+        "id": "mock-researcher-04",
+        "firstName": "Juan",
+        "lastName": "Bekios"
+      },
+      "publications": [
+        {
+          "year": 2021,
+          "count": 2
+        },
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2023,
+          "count": 2
+        },
+        {
+          "year": 2024,
+          "count": 1
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-wos-05",
+      "id": "mock-profile-wos-05",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "K-8279-2014",
+      "researcher": {
+        "id": "mock-researcher-05",
+        "firstName": "Patricio",
+        "lastName": "Ramirez"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 8
+        },
+        {
+          "year": 2021,
+          "count": 4
+        },
+        {
+          "year": 2022,
+          "count": 3
+        },
+        {
+          "year": 2023,
+          "count": 6
+        },
+        {
+          "year": 2024,
+          "count": 2
+        },
+        {
+          "year": 2025,
+          "count": 4
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-05",
+      "id": "mock-profile-sco-05",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "57202771208",
+      "researcher": {
+        "id": "mock-researcher-05",
+        "firstName": "Patricio",
+        "lastName": "Ramirez"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 9
+        },
+        {
+          "year": 2021,
+          "count": 16
+        },
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2024,
+          "count": 4
+        },
+        {
+          "year": 2025,
+          "count": 2
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-wos-06",
+      "id": "mock-profile-wos-06",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "Q-6174-2017",
+      "researcher": {
+        "id": "mock-researcher-06",
+        "firstName": "Paul",
+        "lastName": "Leger"
+      },
+      "publications": [
+        {
+          "year": 2021,
+          "count": 5
+        },
+        {
+          "year": 2022,
+          "count": 4
+        },
+        {
+          "year": 2023,
+          "count": 5
+        },
+        {
+          "year": 2024,
+          "count": 3
+        },
+        {
+          "year": 2025,
+          "count": 3
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-06",
+      "id": "mock-profile-sco-06",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "36087550600",
+      "researcher": {
+        "id": "mock-researcher-06",
+        "firstName": "Paul",
+        "lastName": "Leger"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 6
+        },
+        {
+          "year": 2022,
+          "count": 2
+        },
+        {
+          "year": 2023,
+          "count": 3
+        },
+        {
+          "year": 2024,
+          "count": 1
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-wos-07",
+      "id": "mock-profile-wos-07",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "E-6251-2018",
+      "researcher": {
+        "id": "mock-researcher-07",
+        "firstName": "Paulo",
+        "lastName": "Alves"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 1
+        },
+        {
+          "year": 2021,
+          "count": 1
+        },
+        {
+          "year": 2022,
+          "count": 4
+        },
+        {
+          "year": 2023,
+          "count": 4
+        },
+        {
+          "year": 2024,
+          "count": 3
+        },
+        {
+          "year": 2025,
+          "count": 2
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-07",
+      "id": "mock-profile-sco-07",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "57353325300",
+      "researcher": {
+        "id": "mock-researcher-07",
+        "firstName": "Paulo",
+        "lastName": "Alves"
+      },
+      "publications": [
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2023,
+          "count": 1
+        },
+        {
+          "year": 2024,
+          "count": 3
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-wos-08",
+      "id": "mock-profile-wos-08",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "JOK-7779-2023",
+      "researcher": {
+        "id": "mock-researcher-08",
+        "firstName": "Pedro",
+        "lastName": "Reyes"
+      },
+      "publications": [
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2024,
+          "count": 1
+        },
+        {
+          "year": 2025,
+          "count": 2
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-08",
+      "id": "mock-profile-sco-08",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "5797986530",
+      "researcher": {
+        "id": "mock-researcher-08",
+        "firstName": "Pedro",
+        "lastName": "Reyes"
+      },
+      "publications": [],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-wos-09",
+      "id": "mock-profile-wos-09",
+      "platform": {
+        "id": "platform-wos",
+        "name": "WOS",
+        "code": "WOS"
+      },
+      "externalId": "AAA-9918-2021",
+      "researcher": {
+        "id": "mock-researcher-09",
+        "firstName": "Sarfaraz",
+        "lastName": "Hashemkhani"
+      },
+      "publications": [
+        {
+          "year": 2020,
+          "count": 10
+        },
+        {
+          "year": 2021,
+          "count": 10
+        },
+        {
+          "year": 2022,
+          "count": 16
+        },
+        {
+          "year": 2023,
+          "count": 14
+        },
+        {
+          "year": 2024,
+          "count": 9
+        },
+        {
+          "year": 2025,
+          "count": 8
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    },
+    {
+      "_id": "mock-profile-sco-09",
+      "id": "mock-profile-sco-09",
+      "platform": {
+        "id": "platform-sco",
+        "name": "SCOPUS",
+        "code": "SCOPUS"
+      },
+      "externalId": "50562420500",
+      "researcher": {
+        "id": "mock-researcher-09",
+        "firstName": "Sarfaraz",
+        "lastName": "Hashemkhani"
+      },
+      "publications": [
+        {
+          "year": 2021,
+          "count": 1
+        },
+        {
+          "year": 2022,
+          "count": 1
+        },
+        {
+          "year": 2023,
+          "count": 4
+        },
+        {
+          "year": 2025,
+          "count": 3
+        }
+      ],
+      "createdAt": "2025-12-01T00:00:00.000Z"
+    }
+  ]
+}

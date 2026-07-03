@@ -1,0 +1,237 @@
+// Exportación de datos de académicos a Excel (.xlsx), con dos hojas:
+//   1) "Summary"        — una fila por académico (métricas agregadas)
+//   2) "Publications"   — una fila por publicación (detalle)
+// Todo deduplicado con prioridad de fuente WOS > SCOPUS > ORCID.
+import * as XLSX from 'xlsx';
+
+const SOURCE_PRIORITY = { WOS: 3, SCOPUS: 2, ORCID: 1 };
+
+function sourceRank(pub) {
+  let best = 0;
+  for (const s of pub.sources || []) {
+    const p = SOURCE_PRIORITY[(s.platform || '').toUpperCase()] || 0;
+    if (p > best) best = p;
+  }
+  return best;
+}
+
+function dedupeKey(pub) {
+  if (pub.doi) return `doi:${pub.doi.toLowerCase().trim()}`;
+  const t = (pub.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `ty:${t}|${pub.year ?? ''}`;
+}
+
+// Deduplica una lista de publicaciones por prioridad de fuente.
+function dedupe(pubs) {
+  const groups = new Map();
+  for (const pub of pubs) {
+    const key = dedupeKey(pub);
+    const existing = groups.get(key);
+    if (!existing || sourceRank(pub) > sourceRank(existing) ||
+        (sourceRank(pub) === sourceRank(existing) && (pub.citedByCount || 0) > (existing.citedByCount || 0))) {
+      groups.set(key, pub);
+    }
+  }
+  return Array.from(groups.values());
+}
+
+function platformOf(pub) {
+  return (pub.sources?.[0]?.platform || '').toUpperCase() || '—';
+}
+
+// Construye las filas de resumen y detalle para un conjunto de académicos.
+// `academics`: [{ id, fullName, publications: [...] }]  (publications ya por académico)
+function buildRows(academics) {
+  const summaryRows = [];
+  const pubRows = [];
+
+  for (const a of academics) {
+    const pubs = dedupe(a.publications || []);
+    const total = pubs.length;
+    const citations = pubs.reduce((s, p) => s + (p.citedByCount || 0), 0);
+    const q = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+    let jifSum = 0, jifCount = 0;
+
+    for (const p of pubs) {
+      if (p.quartile && q[p.quartile] !== undefined) q[p.quartile] += 1;
+      const jifNum = parseFloat(p.jif);
+      if (!Number.isNaN(jifNum)) { jifSum += jifNum; jifCount += 1; }
+
+      pubRows.push({
+        'Academic': a.fullName,
+        'Title': p.title || '',
+        'Journal': p.journal || '',
+        'Year': p.year || '',
+        'Publication date': p.publishedDate || '',
+        'Quartile': p.quartile || '',
+        'JIF': p.jif || '',
+        'Citations': p.citedByCount || 0,
+        'Platform': platformOf(p),
+        'DOI': p.doi || '',
+      });
+    }
+
+    summaryRows.push({
+      'Academic': a.fullName,
+      'Total publications': total,
+      'Total citations': citations,
+      '% in Q1': total > 0 ? Math.round((q.Q1 / total) * 100) : 0,
+      'Average JIF': jifCount > 0 ? +(jifSum / jifCount).toFixed(2) : '',
+      'Q1': q.Q1, 'Q2': q.Q2, 'Q3': q.Q3, 'Q4': q.Q4,
+    });
+  }
+
+  return { summaryRows, pubRows };
+}
+
+// Genera y descarga el archivo .xlsx.
+export function exportAcademicsToExcel(academics, filename = 'nulley-academics.xlsx') {
+  const { summaryRows, pubRows } = buildRows(academics);
+
+  const wb = XLSX.utils.book_new();
+
+  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+  XLSX.utils.book_append_sheet(wb, summarySheet, 'Summary');
+
+  const pubSheet = XLSX.utils.json_to_sheet(pubRows);
+  XLSX.utils.book_append_sheet(wb, pubSheet, 'Publications');
+
+  XLSX.writeFile(wb, filename);
+}
+
+// ---------------------------------------------------------------------------
+// Resumen por plataforma y año (WOS / Scopus), tipo:
+//   Name | WOS ID | WOS 2025 | ... | WOS 2020 | TOTAL | SCOPUS ID | SCOPUS 2025 | ... | TOTAL
+// A diferencia de exportAcademicsToExcel, aquí NO se deduplica entre
+// plataformas: cada plataforma cuenta sus propias publicaciones (una
+// publicación indexada tanto en WOS como en Scopus suma en ambos lados),
+// porque el objetivo de este reporte es comparar el conteo bruto que
+// reporta cada plataforma, año por año.
+// ---------------------------------------------------------------------------
+
+/**
+ * `rows`: [{
+ *   fullName, wosId, scopusId,
+ *   wosByYear: { [year]: count }, scopusByYear: { [year]: count },
+ *   wosTotal, scopusTotal, uniqueTotal,
+ * }]
+ * `years`: array de años (number) ya ordenados (desc), compartido por todas las filas.
+ */
+export function exportPlatformYearSummaryToExcel(
+  years,
+  rows,
+  filename = 'nulley-wos-scopus-summary.xlsx',
+) {
+  const header = [
+    'Name',
+    'WOS ID',
+    ...years.map((y) => `WOS ${y}`),
+    'TOTAL',
+    'SCOPUS ID',
+    ...years.map((y) => `SCOPUS ${y}`),
+    'TOTAL',
+    'UNIQUE TOTAL (deduplicated)',
+  ];
+
+  const dataRows = rows.map((r) => {
+    const row = [r.fullName, r.wosId || ''];
+    for (const y of years) row.push(r.wosByYear?.[y] || 0);
+    row.push(r.wosTotal || 0);
+    row.push(r.scopusId || '');
+    for (const y of years) row.push(r.scopusByYear?.[y] || 0);
+    row.push(r.scopusTotal || 0);
+    row.push(r.uniqueTotal || 0);
+    return row;
+  });
+
+  // Fila de totales al final, sumando cada columna numérica.
+  const totalsRow = ['Total', ''];
+  for (const y of years) {
+    totalsRow.push(rows.reduce((sum, r) => sum + (r.wosByYear?.[y] || 0), 0));
+  }
+  totalsRow.push(rows.reduce((sum, r) => sum + (r.wosTotal || 0), 0));
+  totalsRow.push('');
+  for (const y of years) {
+    totalsRow.push(rows.reduce((sum, r) => sum + (r.scopusByYear?.[y] || 0), 0));
+  }
+  totalsRow.push(rows.reduce((sum, r) => sum + (r.scopusTotal || 0), 0));
+  totalsRow.push(rows.reduce((sum, r) => sum + (r.uniqueTotal || 0), 0));
+
+  const sheetData = [header, ...dataRows, totalsRow];
+  const ws = XLSX.utils.aoa_to_sheet(sheetData);
+
+  // Ancho de columnas razonable (Name y la columna final un poco más anchas).
+  ws['!cols'] = header.map((_, i) => ({
+    wch: i === 0 ? 24 : i === header.length - 1 ? 26 : 12,
+  }));
+
+  // Nota metodológica en una segunda hoja, para que quede claro por qué
+  // TOTAL (WOS) + TOTAL (SCOPUS) casi nunca coincide con UNIQUE TOTAL:
+  // un mismo paper indexado en ambas plataformas, o firmado por más de un
+  // investigador UCN, suma varias veces en las columnas brutas WOS/SCOPUS
+  // pero solo una vez en UNIQUE TOTAL (que es el mismo conteo deduplicado
+  // que se muestra en "Our Academics").
+  const notesSheet = XLSX.utils.aoa_to_sheet([
+    ['Cómo leer este reporte'],
+    [''],
+    ['WOS <año> / SCOPUS <año>', 'Conteo bruto que reporta cada plataforma por año. No está deduplicado entre plataformas: si un mismo paper está indexado tanto en WOS como en Scopus, cuenta en ambas columnas.'],
+    ['TOTAL (WOS) / TOTAL (SCOPUS)', 'Suma de las columnas de años de esa plataforma.'],
+    ['UNIQUE TOTAL (deduplicated)', 'Publicaciones únicas de ese investigador, contadas una sola vez sin importar en cuántas plataformas aparezcan. Es el mismo número que se muestra en su tarjeta dentro de "Our Academics".'],
+    [''],
+    ['¿Por qué TOTAL (WOS) + TOTAL (SCOPUS) puede ser mayor que UNIQUE TOTAL?'],
+    ['Un mismo paper indexado en ambas plataformas suma 1 vez en WOS y 1 vez en SCOPUS (x2), y si además lo firman varios investigadores de la institución, cada uno lo cuenta en su propia fila (x2 adicional). UNIQUE TOTAL, en cambio, cuenta cada paper una sola vez.'],
+  ]);
+  notesSheet['!cols'] = [{ wch: 30 }, { wch: 90 }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'WOS-Scopus Summary');
+  XLSX.utils.book_append_sheet(wb, notesSheet, 'Read me');
+  XLSX.writeFile(wb, filename);
+}
+
+// ---------------------------------------------------------------------------
+// Detalle de publicaciones por plataforma: una hoja "WOS" con todas las
+// publicaciones reportadas por WOS (con su autor), y otra hoja "SCOPUS" con
+// todas las de Scopus. Mismo esquema de columnas que la hoja "Publications"
+// de exportAcademicsToExcel (Academic, Title, Journal, Year, ...), pero acá
+// NO se deduplica: si un mismo paper está en ambas plataformas, aparece en
+// ambas hojas; si lo firman varios investigadores UCN, aparece una vez por
+// cada uno de ellos.
+// ---------------------------------------------------------------------------
+
+/**
+ * `wosRows` / `scopusRows`: [{
+ *   Academic, Title, Journal, Year, 'Publication date',
+ *   Quartile, JIF, Citations, Platform, DOI,
+ * }]
+ */
+export function exportPublicationsByPlatformToExcel(
+  wosRows,
+  scopusRows,
+  filename = 'nulley-wos-scopus-publications.xlsx',
+) {
+  const wb = XLSX.utils.book_new();
+
+  const colWidths = [
+    { wch: 22 }, // Academic
+    { wch: 55 }, // Title
+    { wch: 32 }, // Journal
+    { wch: 8 },  // Year
+    { wch: 16 }, // Publication date
+    { wch: 10 }, // Quartile
+    { wch: 8 },  // JIF
+    { wch: 10 }, // Citations
+    { wch: 10 }, // Platform
+    { wch: 26 }, // DOI
+  ];
+
+  const wosSheet = XLSX.utils.json_to_sheet(wosRows);
+  wosSheet['!cols'] = colWidths;
+  XLSX.utils.book_append_sheet(wb, wosSheet, 'WOS');
+
+  const scopusSheet = XLSX.utils.json_to_sheet(scopusRows);
+  scopusSheet['!cols'] = colWidths;
+  XLSX.utils.book_append_sheet(wb, scopusSheet, 'SCOPUS');
+
+  XLSX.writeFile(wb, filename);
+}
