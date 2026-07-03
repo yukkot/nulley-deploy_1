@@ -101,7 +101,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: 6000
-      API_URL_INTERNAL: http://backend:6001
+      # URL con la que el frontend (en SSR, dentro del contenedor) llama al
+      # backend por la red interna de docker-compose. Si el backend usa
+      # API_GLOBAL_PREFIX, esta URL debe incluir el mismo prefijo.
+      API_URL_INTERNAL: ${API_URL_INTERNAL:-http://backend:6001}
     ports:
       - "6000:6000"
 

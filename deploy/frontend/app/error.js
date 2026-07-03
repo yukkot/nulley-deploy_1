@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 export default function Error({ error, reset }) {
   useEffect(() => {
@@ -18,7 +19,7 @@ export default function Error({ error, reset }) {
         </p>
         <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
           <button onClick={() => reset()} className="btn-ucn">Try again</button>
-          <a href="/" className="nav-link" style={{ alignSelf: 'center' }}>Go to home</a>
+          <Link href="/" className="nav-link" style={{ alignSelf: 'center' }}>Go to home</Link>
         </div>
       </section>
     </section>
