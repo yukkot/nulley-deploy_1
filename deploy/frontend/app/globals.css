@@ -1,29 +1,27 @@
 :root {
   /* === Paleta institucional UCN (modo oscuro) === */
-  /* Fondos teñidos con azul pizarra UCN (#3d5a73) como base */
-  --bg: #16485a;
-  --bg-soft: #1a5366;
-  --panel: rgba(28, 70, 86, 0.74);
-  --panel-strong: rgba(30, 78, 95, 0.9);
-  --surface-panel: rgba(30, 76, 92, 0.88);
+  --bg: #155e6e;
+  --bg-soft: #1a6b7c;
+  --panel: rgba(24, 78, 92, 0.74);
+  --panel-strong: rgba(26, 86, 100, 0.9);
+  --surface-panel: rgba(26, 84, 98, 0.88);
   --surface-soft: rgba(255, 255, 255, 0.05);
-  --nav-surface: rgba(22, 60, 74, 0.84);
+  --nav-surface: rgba(19, 66, 78, 0.84);
   --nav-hover: rgba(255, 255, 255, 0.07);
   --toggle-bg: rgba(255, 255, 255, 0.09);
   --text-strong: #ffffff;
   --page-bg:
-    radial-gradient(circle at top left, rgba(99, 170, 190, 0.32), transparent 38%),
-    radial-gradient(circle at 85% 12%, rgba(210, 112, 63, 0.24), transparent 32%),
-    linear-gradient(180deg, #16485a 0%, #1a5366 50%, #154152 100%);
+    radial-gradient(circle at top left, rgba(99, 180, 200, 0.32), transparent 38%),
+    radial-gradient(circle at 85% 12%, rgba(232, 134, 46, 0.24), transparent 32%),
+    linear-gradient(180deg, #155e6e 0%, #1a6b7c 50%, #124f5d 100%);
   --grid-color: rgba(255, 255, 255, 0.03);
-  --glow-color: rgba(99, 170, 190, 0.18);
+  --glow-color: rgba(99, 180, 200, 0.18);
   --border: rgba(255, 255, 255, 0.10);
   --text: #eaf1fa;
   --muted: #a7b8cf;
-  /* Acentos institucionales — terracota como color de acción principal */
-  --accent: #d2703f;       /* terracota UCN (acción principal: links, eyebrows) */
-  --accent-2: #63aabe;     /* azul petróleo claro (acento secundario) */
-  --accent-3: #4d8fa3;     /* azul petróleo */
+  --accent: #e8862e;       /* naranja (acción principal: botones, links) */
+  --accent-2: #63b4c8;     /* teal claro (acento secundario) */
+  --accent-3: #4d9aad;     /* teal petróleo */
   --shadow: none;
   --radius-xl: 28px;
   --radius-lg: 22px;
@@ -33,7 +31,6 @@
 
 :root[data-theme='light'] {
   /* === Paleta institucional UCN (modo claro) === */
-  /* Fondos teñidos con azul acero UCN, manteniendo legibilidad */
   --bg: #b3d2db;
   --bg-soft: #9cc4d0;
   --panel: rgba(255, 255, 255, 0.85);
@@ -46,15 +43,14 @@
   --text: #163a47;
   --text-strong: #0f2d38;
   --muted: #466370;
-  /* Acentos institucionales — terracota como color de acción principal */
-  --accent: #b5562a;       /* terracota UCN (acción principal) */
-  --accent-2: #1a5366;     /* azul petróleo (acento secundario) */
-  --accent-3: #63aabe;     /* azul petróleo claro */
+  --accent: #d9741f;       /* naranja, algo más profundo para contraste en fondo claro */
+  --accent-2: #155e6e;     /* teal petróleo (acento secundario) */
+  --accent-3: #63b4c8;     /* teal claro */
   --border: rgba(15, 45, 56, 0.16);
   --shadow: none;
   --page-bg:
-    radial-gradient(circle at top left, rgba(99, 170, 190, 0.45), transparent 40%),
-    radial-gradient(circle at 88% 8%, rgba(181, 86, 42, 0.20), transparent 34%),
+    radial-gradient(circle at top left, rgba(99, 180, 200, 0.45), transparent 40%),
+    radial-gradient(circle at 88% 8%, rgba(217, 116, 31, 0.20), transparent 34%),
     linear-gradient(180deg, #c2dae1 0%, #a9cdd8 52%, #9ac3cf 100%);
   --grid-color: rgba(22, 72, 90, 0.07);
   --glow-color: rgba(255, 255, 255, 0.4);
@@ -144,7 +140,7 @@ img {
   display: grid;
   place-items: center;
   border-radius: 16px;
-  background: linear-gradient(135deg, var(--accent), #9c4824);
+  background: linear-gradient(135deg, var(--accent), #c25f16);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #fff;
   font-family: var(--font-display), "Trebuchet MS", sans-serif;
@@ -638,20 +634,20 @@ main {
   padding: 10px 20px;
   border-radius: 10px;
   border: none;
-  background: linear-gradient(135deg, #d2703f, #b5562a);
+  background: linear-gradient(135deg, #e8862e, #d9741f);
   color: #fff;
   font-weight: 700;
   font-size: 0.9rem;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(181, 86, 42, 0.35);
+  box-shadow: 0 4px 14px rgba(232, 134, 46, 0.35);
   transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
 }
 
 .btn-ucn:hover {
   transform: translateY(-1px);
   filter: brightness(1.06);
-  box-shadow: 0 6px 20px rgba(181, 86, 42, 0.45);
+  box-shadow: 0 6px 20px rgba(232, 134, 46, 0.45);
 }
 
 .site-footer {
