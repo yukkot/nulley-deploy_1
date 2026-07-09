@@ -235,3 +235,120 @@ export function exportPublicationsByPlatformToExcel(
 
   XLSX.writeFile(wb, filename);
 }
+
+// ---------------------------------------------------------------------------
+// EXPORT UNIFICADO — un solo archivo con 5 hojas:
+//   1) "Summary"           — resumen general de académicos (deduplicado).
+//   2) "WOS Summary"       — conteo WOS por año, una fila por académico.
+//   3) "WOS Publications"  — listado de todas las publicaciones WOS.
+//   4) "Scopus Summary"    — conteo Scopus por año, una fila por académico.
+//   5) "Scopus Publications" — listado de todas las publicaciones Scopus.
+//
+// Reutiliza exactamente la misma lógica/datos que las funciones anteriores;
+// solo cambia cómo se agrupan en un único workbook. Nada se deduplica entre
+// plataformas en las hojas WOS/Scopus (mismo criterio de siempre); "Summary"
+// sí está deduplicado (idéntico a "Our Academics").
+// ---------------------------------------------------------------------------
+
+// Ancho de columnas para las hojas de detalle de publicaciones.
+const PUB_COL_WIDTHS = [
+  { wch: 22 }, // Academic
+  { wch: 55 }, // Title
+  { wch: 32 }, // Journal
+  { wch: 8 },  // Year
+  { wch: 16 }, // Publication date
+  { wch: 10 }, // Quartile
+  { wch: 8 },  // JIF
+  { wch: 10 }, // Citations
+  { wch: 10 }, // Platform
+  { wch: 26 }, // DOI
+];
+
+// Construye una hoja "<plataforma> Summary" (conteo por año, una fila por
+// académico) para UNA sola plataforma. Toma las mismas `platformRows` que usa
+// exportPlatformYearSummaryToExcel, pero solo las columnas de la plataforma
+// pedida ('wos' | 'scopus').
+function buildSinglePlatformSummarySheet(years, rows, platform) {
+  const idKey = platform === 'wos' ? 'wosId' : 'scopusId';
+  const byYearKey = platform === 'wos' ? 'wosByYear' : 'scopusByYear';
+  const totalKey = platform === 'wos' ? 'wosTotal' : 'scopusTotal';
+  const label = platform === 'wos' ? 'WOS' : 'SCOPUS';
+
+  const header = [
+    'Name',
+    `${label} ID`,
+    ...years.map((y) => `${label} ${y}`),
+    'TOTAL',
+  ];
+
+  const dataRows = rows.map((r) => {
+    const row = [r.fullName, r[idKey] || ''];
+    for (const y of years) row.push(r[byYearKey]?.[y] || 0);
+    row.push(r[totalKey] || 0);
+    return row;
+  });
+
+  const totalsRow = ['Total', ''];
+  for (const y of years) {
+    totalsRow.push(rows.reduce((sum, r) => sum + (r[byYearKey]?.[y] || 0), 0));
+  }
+  totalsRow.push(rows.reduce((sum, r) => sum + (r[totalKey] || 0), 0));
+
+  const ws = XLSX.utils.aoa_to_sheet([header, ...dataRows, totalsRow]);
+  ws['!cols'] = header.map((_, i) => ({ wch: i === 0 ? 24 : 12 }));
+  return ws;
+}
+
+/**
+ * Genera y descarga UN solo .xlsx con las 5 hojas descritas arriba.
+ *
+ * @param {object[]} academics    — [{ id, fullName, publications: [...] }]
+ * @param {number[]} platformYears — años (desc) presentes en el resumen
+ * @param {object[]} platformRows  — [{ fullName, wosId, scopusId, wosByYear, scopusByYear, wosTotal, scopusTotal, ... }]
+ * @param {object[]} wosRows       — filas de detalle WOS (Academic, Title, ...)
+ * @param {object[]} scopusRows    — filas de detalle Scopus (Academic, Title, ...)
+ */
+export function exportUnifiedToExcel(
+  academics,
+  platformYears,
+  platformRows,
+  wosRows,
+  scopusRows,
+  filename = 'nulley-full-report.xlsx',
+) {
+  const wb = XLSX.utils.book_new();
+
+  // 1) Summary general (deduplicado) — reutiliza buildRows.
+  const { summaryRows } = buildRows(academics);
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.json_to_sheet(summaryRows),
+    'Summary',
+  );
+
+  // 2) WOS Summary (conteo por año).
+  XLSX.utils.book_append_sheet(
+    wb,
+    buildSinglePlatformSummarySheet(platformYears, platformRows, 'wos'),
+    'WOS Summary',
+  );
+
+  // 3) WOS Publications (listado).
+  const wosPubSheet = XLSX.utils.json_to_sheet(wosRows);
+  wosPubSheet['!cols'] = PUB_COL_WIDTHS;
+  XLSX.utils.book_append_sheet(wb, wosPubSheet, 'WOS Publications');
+
+  // 4) Scopus Summary (conteo por año).
+  XLSX.utils.book_append_sheet(
+    wb,
+    buildSinglePlatformSummarySheet(platformYears, platformRows, 'scopus'),
+    'Scopus Summary',
+  );
+
+  // 5) Scopus Publications (listado).
+  const scopusPubSheet = XLSX.utils.json_to_sheet(scopusRows);
+  scopusPubSheet['!cols'] = PUB_COL_WIDTHS;
+  XLSX.utils.book_append_sheet(wb, scopusPubSheet, 'Scopus Publications');
+
+  XLSX.writeFile(wb, filename);
+}
