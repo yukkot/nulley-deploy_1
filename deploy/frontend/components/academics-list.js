@@ -4,8 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   exportAcademicsToExcel,
-  exportPlatformYearSummaryToExcel,
-  exportPublicationsByPlatformToExcel,
+  exportUnifiedToExcel,
 } from '@/lib/export-excel';
 
 /**
@@ -40,12 +39,15 @@ export default function AcademicsList({
     exportAcademicsToExcel(academics, 'nulley-all-academics.xlsx');
   }
 
-  function exportPlatformSummary() {
-    exportPlatformYearSummaryToExcel(platformYears, platformRows, 'nulley-wos-scopus-summary.xlsx');
-  }
-
-  function exportPlatformPublications() {
-    exportPublicationsByPlatformToExcel(wosRows, scopusRows, 'nulley-wos-scopus-publications.xlsx');
+  function exportWosScopus() {
+    exportUnifiedToExcel(
+      academics,
+      platformYears,
+      platformRows,
+      wosRows,
+      scopusRows,
+      'nulley-wos-scopus-report.xlsx',
+    );
   }
 
   function exportSelected() {
@@ -77,26 +79,17 @@ export default function AcademicsList({
             ⬇ Export all
           </button>
 
-          {/* Resumen WOS/Scopus por año (una fila por académico, conteo bruto por plataforma) */}
+          {/* Reporte WOS/Scopus unificado: 5 hojas en un solo archivo
+              (Summary general + WOS Summary + WOS Publications +
+               Scopus Summary + Scopus Publications) */}
           <button
-            onClick={exportPlatformSummary}
+            onClick={exportWosScopus}
             className="btn-ucn"
-            disabled={platformRows.length === 0}
-            style={{ opacity: platformRows.length === 0 ? 0.5 : 1 }}
-            title="Export a WOS/Scopus per-year publication count summary"
+            disabled={platformRows.length === 0 && wosRows.length === 0 && scopusRows.length === 0}
+            style={{ opacity: (platformRows.length === 0 && wosRows.length === 0 && scopusRows.length === 0) ? 0.5 : 1 }}
+            title="Export a full WOS/Scopus report: summaries and publication listings for both platforms, in one file"
           >
-            ⬇ Export WOS/Scopus summary
-          </button>
-
-          {/* Detalle de publicaciones por plataforma (hoja WOS + hoja SCOPUS) */}
-          <button
-            onClick={exportPlatformPublications}
-            className="btn-ucn"
-            disabled={wosRows.length === 0 && scopusRows.length === 0}
-            style={{ opacity: wosRows.length === 0 && scopusRows.length === 0 ? 0.5 : 1 }}
-            title="Export every WOS and Scopus publication, one sheet per platform"
-          >
-            ⬇ Export WOS/Scopus publications
+            ⬇ Export WOS/Scopus report
           </button>
 
           {/* Activar modo selección */}
