@@ -12,15 +12,17 @@ export class ResearcherProfilesService {
   ) {}
 
   async create(dto: CreateResearcherProfileDto): Promise<ResearcherProfile> {
+
     const existing = await this.profileRepository.findOne({
       where: {
-        researcher: { id: dto.researcherId },
         platform: { id: dto.platformId },
+        externalId: dto.externalId,
       },
+      relations: ['researcher'],
     });
     if (existing) {
       throw new ConflictException(
-        'This researcher already has a profile on this platform',
+        `This external ID is already linked to another researcher on this platform (${existing.researcher?.id ?? 'unknown'})`,
       );
     }
     const profile = this.profileRepository.create({
@@ -36,18 +38,16 @@ export class ResearcherProfilesService {
     platformId: string;
     externalId: string;
   }): Promise<ResearcherProfile> {
+
     const existing = await this.profileRepository.findOne({
       where: {
         researcher: { id: params.researcherId },
         platform: { id: params.platformId },
+        externalId: params.externalId,
       },
       relations: ['researcher', 'platform'],
     });
     if (existing) {
-      if (existing.externalId !== params.externalId) {
-        existing.externalId = params.externalId;
-        await this.profileRepository.save(existing);
-      }
       return existing;
     }
     const created = this.profileRepository.create({

@@ -4,7 +4,8 @@ import { Platform } from '../../platforms/entities/platform.entity';
 import { Publication } from '../../publications/entities/publication.entity';
 
 @Entity({ name: 'researcher_profiles' })
-@Unique('UQ_researcher_platform', ['researcher', 'platform'])
+@Unique('UQ_platform_externalId', ['platform', 'externalId'])
+
 export class ResearcherProfile {
   @PrimaryGeneratedColumn('uuid')
   id: string;

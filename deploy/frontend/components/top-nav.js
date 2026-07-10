@@ -11,6 +11,7 @@ import { withBasePath } from '@/lib/base-path';
 const ADMIN_LINKS = [
   { href: '/admin/create-researcher', label: 'New Researcher', title: 'Create new researcher' },
   { href: '/admin/edit-researcher-area', label: 'Edit Researcher Area', title: "Edit a researcher's school/area" },
+  { href: '/admin/manage-researcher-profiles', label: 'Manage Profiles', title: 'Add a WOS/Scopus profile to an existing researcher' },
   { href: '/admin/upload-excel', label: 'Upload Excel', title: 'Upload Excel file' },
   { href: '/admin/upload-jcr', label: 'Upload JCR', title: 'Upload JCR' },
   { href: '/admin/sync-platforms', label: 'Sync WOS/Scopus', title: 'Sincronizar WOS y Scopus' },
