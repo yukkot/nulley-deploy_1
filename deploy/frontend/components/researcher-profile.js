@@ -7,6 +7,7 @@ import { exportAcademicsToExcel } from '@/lib/export-excel';
 import SimpleChart from '@/components/simple-chart';
 import ContentCard from '@/components/content-card';
 import QuartileDonut from '@/components/quartile-donut';
+import GenericDonut from '@/components/generic-donut';
 
 const TONES = ['indigo', 'sky', 'rose', 'emerald', 'violet', 'amber'];
 const PLATFORM_LABELS = {
@@ -100,7 +101,7 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
     return () => { cancelled = true; };
   }, [researcherId]);
 
-  const metrics = useMemo(() => computeMetrics(pubs), [pubs]);
+  const metrics = useMemo(() => computeMetrics(pubs, researcherId), [pubs, researcherId]);
 
   const chartLabels = metrics.yearlyCounts.map((y) => String(y.year));
   const chartValues = metrics.yearlyCounts.map((y) => y.count);
@@ -271,11 +272,27 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
         </div>
       )}
 
-      {/* QUARTILE DONUT + TOP JOURNALS */}
+      {/* QUARTILE DONUT + FIRST AUTHOR DONUT + TOP JOURNALS */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
         <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
           <h3 style={{ margin: '0 0 1rem', fontSize: '1rem' }}>Quartile distribution</h3>
           <QuartileDonut counts={metrics.quartileCounts} />
+        </div>
+
+        <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
+          <h3 style={{ margin: '0 0 1rem', fontSize: '1rem' }}>First author vs. co-author</h3>
+          <GenericDonut
+            segments={[
+              { key: 'first', label: 'First author', value: metrics.firstAuthorCounts.first, color: '#e8862e' },
+              { key: 'coAuthor', label: 'Co-author', value: metrics.firstAuthorCounts.coAuthor, color: '#4d9aad' },
+              { key: 'unknown', label: 'Unknown', value: metrics.firstAuthorCounts.unknown, color: '#94a3b8' },
+            ]}
+          />
+          {metrics.firstAuthorCounts.unknown > 0 && (
+            <p style={{ margin: '0.75rem 0 0', fontSize: '0.78rem', color: 'var(--muted)' }}>
+              "Unknown" means WOS/Scopus didn't report an author order for that paper, or it hasn't been re-synced since this data started being captured.
+            </p>
+          )}
         </div>
 
         <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
@@ -366,7 +383,6 @@ function viewToggleStyle(active) {
   };
 }
 
-// Compact list row for a publication
 function PublicationRow({ pub }) {
   const platform = (pub.sources?.[0]?.platform || '').toUpperCase();
   const url = getPlatformUrl(pub);

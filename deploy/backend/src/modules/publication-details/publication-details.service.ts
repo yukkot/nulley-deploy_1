@@ -22,14 +22,15 @@ export class PublicationDetailsService {
 
   async upsert(input: UpsertPublicationDetailInput): Promise<PublicationDetail> {
     const publication = await this.findOrCreatePublication(input);
-    await this.attachAuthorship(publication.id, input.profileId, input.sourcePlatform);
+    await this.attachAuthorship(
+      publication.id,
+      input.profileId,
+      input.sourcePlatform,
+      input.authorPosition ?? null,
+    );
     return publication;
   }
 
-  /**
-   * Resuelve cuartil + JIF + anio JCR unicamente desde el JCR (Web of Science),
-   * por match de ISSN. Si no hay match, ambos quedan en null.
-   */
   private resolveMetrics(issn: string | null): {
     quartile: string | null;
     jif: string | null;
@@ -74,7 +75,6 @@ export class PublicationDetailsService {
         quartile: metrics.quartile,
         jif: metrics.jif,
         jcrYear: metrics.jcrYear,
-        // mainCategory ya no se resuelve automaticamente (venia del SJR).
         sources: [newSource],
         url: this.buildUrl(input),
       });
@@ -115,10 +115,7 @@ export class PublicationDetailsService {
     return existing;
   }
 
-  /**
-   * Re-aplica cuartil/JIF/anio JCR a TODAS las publicaciones existentes,
-   * unicamente desde el JCR por ISSN. Se llama tras subir un JCR nuevo.
-   */
+
   async reapplyMetrics(): Promise<{ scanned: number; updated: number }> {
     const all = await this.publicationRepository.find();
     let updated = 0;
@@ -148,15 +145,24 @@ export class PublicationDetailsService {
     publicationId: string,
     profileId: string,
     discoveredVia: string,
+    authorPosition: number | null = null,
   ): Promise<void> {
     const existing = await this.authorshipRepository.findOne({
       where: { publication: { id: publicationId }, profile: { id: profileId } },
     });
-    if (existing) return;
+    if (existing) {
+
+      if (existing.authorPosition == null && authorPosition != null) {
+        existing.authorPosition = authorPosition;
+        await this.authorshipRepository.save(existing);
+      }
+      return;
+    }
     const authorship = this.authorshipRepository.create({
       publication: { id: publicationId } as any,
       profile: { id: profileId } as any,
       discoveredVia,
+      authorPosition,
     });
     await this.authorshipRepository.save(authorship);
   }
@@ -193,16 +199,33 @@ export class PublicationDetailsService {
   }
 
   async findAll(): Promise<PublicationDetail[]> {
-    const pubs = await this.publicationRepository.find({
-      relations: [
-        'authorships',
-        'authorships.profile',
-        'authorships.profile.researcher',
-        'authorships.profile.researcher.area',
-        'authorships.profile.platform',
-      ],
-      order: { year: 'DESC' },
-    });
+
+    const [pubs, authorships] = await Promise.all([
+      this.publicationRepository.find({ order: { year: 'DESC' } }),
+      this.authorshipRepository.find({
+        relations: [
+          'publication',
+          'profile',
+          'profile.researcher',
+          'profile.researcher.area',
+          'profile.platform',
+        ],
+      }),
+    ]);
+
+    const authorshipsByPublicationId = new Map<string, PublicationAuthorship[]>();
+    for (const a of authorships) {
+      const pubId = a.publication?.id;
+      if (!pubId) continue;
+      const list = authorshipsByPublicationId.get(pubId) ?? [];
+      list.push(a);
+      authorshipsByPublicationId.set(pubId, list);
+    }
+
+    for (const pub of pubs) {
+      pub.authorships = authorshipsByPublicationId.get(pub.id) ?? [];
+    }
+
     return dedupeByPriority(pubs);
   }
 

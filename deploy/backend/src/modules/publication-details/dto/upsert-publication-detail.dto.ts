@@ -9,4 +9,5 @@ export interface UpsertPublicationDetailInput {
   sourcePlatform: string;
   externalPublicationId: string;
   profileId: string;
+  authorPosition?: number | null;
 }

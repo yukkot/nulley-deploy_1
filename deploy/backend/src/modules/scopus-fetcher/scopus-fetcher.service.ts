@@ -17,9 +17,7 @@ export interface ScopusSyncResult {
   errors: string[];
 }
 
-/**
- * Client for the Scopus Search API + offline reprocessor.
- */
+
 @Injectable()
 export class ScopusFetcherService {
   private readonly logger = new Logger(ScopusFetcherService.name);
@@ -89,14 +87,10 @@ export class ScopusFetcherService {
     return {
       externalId: scopusAuthorId,
       fetched: entries.length,
-      publications: entries.map((e) => this.normalizeForPreview(e)),
+      publications: entries.map((e) => this.normalizeForPreview(e, scopusAuthorId)),
     };
   }
 
-  /**
-   * Used by `POST /publication-details/rebuild-from-snapshots` to
-   * repopulate the relational tables after the co-authorship refactor
-   */
   async reprocessAllSnapshots(): Promise<{
     snapshotsProcessed: number;
     publicationsUpserted: number;
@@ -125,6 +119,7 @@ export class ScopusFetcherService {
           const normalized = this.normalizeEntry(
             entry,
             snapshot.researcherProfileId,
+            snapshot.externalId,
           );
           if (!normalized) continue;
           await this.publicationDetailsService.upsert(normalized);
@@ -190,7 +185,7 @@ export class ScopusFetcherService {
 
     for (const entry of entries) {
       try {
-        const normalized = this.normalizeEntry(entry, profile.id);
+        const normalized = this.normalizeEntry(entry, profile.id, profile.externalId);
         if (!normalized) continue;
         await this.publicationDetailsService.upsert(normalized);
         result.stored += 1;
@@ -216,7 +211,7 @@ export class ScopusFetcherService {
             count: ScopusFetcherService.PAGE_SIZE,
             start,
             field:
-              'dc:title,prism:publicationName,prism:issn,prism:eIssn,prism:coverDate,prism:doi,citedby-count,eid,subtypeDescription',
+              'dc:title,prism:publicationName,prism:issn,prism:eIssn,prism:coverDate,prism:doi,citedby-count,eid,subtypeDescription,author',
           },
         }),
       );
@@ -241,7 +236,16 @@ export class ScopusFetcherService {
     return out;
   }
 
-  private normalizeEntry(entry: any, profileId: string) {
+  private findAuthorPosition(entry: any, profileExternalId: string): number | null {
+    const authors: any[] = Array.isArray(entry?.author) ? entry.author : [];
+    if (authors.length === 0 || !profileExternalId) return null;
+    const idx = authors.findIndex((a) => String(a?.authid) === String(profileExternalId));
+    if (idx === -1) return null;
+    const seq = Number(authors[idx]?.['@seq']);
+    return Number.isFinite(seq) && seq > 0 ? seq : idx + 1;
+  }
+
+  private normalizeEntry(entry: any, profileId: string, profileExternalId: string = '') {
     const title = entry?.['dc:title']?.trim?.();
     const coverDate = entry?.['prism:coverDate'];
     const year = coverDate ? parseInt(String(coverDate).slice(0, 4), 10) : null;
@@ -251,7 +255,6 @@ export class ScopusFetcherService {
       journal: entry?.['prism:publicationName'] ?? null,
       issn: entry?.['prism:issn'] ?? entry?.['prism:eIssn'] ?? null,
       year,
-      // coverDate viene como 'YYYY-MM-DD'; lo guardamos solo si tiene ese formato.
       publishedDate:
         typeof coverDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(coverDate)
           ? coverDate
@@ -261,10 +264,11 @@ export class ScopusFetcherService {
       sourcePlatform: ScopusFetcherService.PLATFORM_CODE,
       externalPublicationId: entry?.eid ?? '',
       profileId,
+      authorPosition: this.findAuthorPosition(entry, profileExternalId),
     };
   }
 
-  private normalizeForPreview(entry: any) {
+  private normalizeForPreview(entry: any, scopusAuthorId: string = '') {
     const coverDate = entry?.['prism:coverDate'];
     return {
       title: entry?.['dc:title'] ?? '(no title)',
@@ -274,6 +278,7 @@ export class ScopusFetcherService {
       doi: entry?.['prism:doi'] ?? null,
       citedByCount: Number(entry?.['citedby-count'] ?? 0),
       eid: entry?.eid ?? '',
+      authorPosition: this.findAuthorPosition(entry, scopusAuthorId),
     };
   }
 

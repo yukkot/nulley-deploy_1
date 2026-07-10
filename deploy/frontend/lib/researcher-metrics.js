@@ -1,6 +1,5 @@
-// Calcula métricas a partir de las publicaciones detalladas de un investigador.
 
-export function computeMetrics(publications) {
+export function computeMetrics(publications, researcherId = null) {
   const pubs = Array.isArray(publications) ? publications : [];
   const total = pubs.length;
 
@@ -10,6 +9,8 @@ export function computeMetrics(publications) {
   const journalCounts = new Map();
   let withJif = 0;
   let jifSum = 0;
+
+  const firstAuthorCounts = { first: 0, coAuthor: 0, unknown: 0 };
 
   for (const p of pubs) {
     citations += p.citedByCount || 0;
@@ -25,6 +26,16 @@ export function computeMetrics(publications) {
       const n = parseFloat(String(p.jif).replace('<', ''));
       if (Number.isFinite(n)) { withJif += 1; jifSum += n; }
     }
+
+    if (researcherId) {
+      const ownAuthorship = (p.authorships || []).find(
+        (a) => a.profile?.researcher?.id === researcherId,
+      );
+      const pos = ownAuthorship?.authorPosition;
+      if (pos === 1) firstAuthorCounts.first += 1;
+      else if (typeof pos === 'number' && pos > 1) firstAuthorCounts.coAuthor += 1;
+      else firstAuthorCounts.unknown += 1;
+    }
   }
 
   const q1Pct = total > 0 ? Math.round((quartileCounts.Q1 / total) * 100) : 0;
@@ -38,10 +49,9 @@ export function computeMetrics(publications) {
   const years = Array.from(byYear.keys()).sort((a, b) => a - b);
   const yearlyCounts = years.map((y) => ({ year: y, count: byYear.get(y) }));
 
-  return { total, citations, quartileCounts, q1Pct, avgJif, withJif, topJournals, yearlyCounts };
+  return { total, citations, quartileCounts, q1Pct, avgJif, withJif, topJournals, yearlyCounts, firstAuthorCounts };
 }
 
-// Deduplica publicaciones que aparecen varias veces (mismo id o mismo doi/título).
 export function dedupePublications(publications) {
   const seen = new Set();
   const out = [];

@@ -109,12 +109,21 @@ export class WosFetcherService {
         );
         continue;
       }
+
+      const profile = await this.profileRepository.findOne({
+        where: { id: snapshot.researcherProfileId },
+        relations: ['researcher'],
+      });
+      const fullName = profile
+        ? `${profile.researcher.firstName} ${profile.researcher.lastName}`.trim()
+        : '';
       const documents = this.flattenHits(snapshot.rawResponse);
       for (const doc of documents) {
         try {
           const normalized = this.normalizeDocument(
             doc,
             snapshot.researcherProfileId,
+            fullName,
           );
           if (!normalized) continue;
           await this.publicationDetailsService.upsert(normalized);
@@ -180,7 +189,7 @@ export class WosFetcherService {
 
     for (const doc of documents) {
       try {
-        const normalized = this.normalizeDocument(doc, profile.id);
+        const normalized = this.normalizeDocument(doc, profile.id, fullName);
         if (!normalized) continue;
         await this.publicationDetailsService.upsert(normalized);
         result.stored += 1;
@@ -224,7 +233,38 @@ export class WosFetcherService {
     return out;
   }
 
-  private normalizeDocument(doc: any, profileId: string) {
+  private findAuthorPosition(doc: any, fullName: string): number | null {
+
+    let authors: any[] =
+      doc?.names?.authors ??
+      doc?.static_data?.summary?.names?.name ??
+      [];
+    if (!Array.isArray(authors)) authors = [authors].filter(Boolean);
+    if (authors.length === 0 || !fullName) return null;
+
+    const normalize = (s: string) =>
+      (s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z\s]/g, '')
+        .trim();
+
+    const target = normalize(fullName);
+    const idx = authors.findIndex((a) => {
+      const candidate = normalize(
+        a?.wos_standard ?? a?.full_name ?? a?.displayName ?? a?.display_name ?? '',
+      );
+      return candidate && (candidate.includes(target) || target.includes(candidate));
+    });
+    if (idx === -1) return null;
+
+    const seqRaw = authors[idx]?.seq_no ?? authors[idx]?.['@seq_no'];
+    const seq = Number(seqRaw);
+    return Number.isFinite(seq) && seq > 0 ? seq : idx + 1;
+  }
+
+  private normalizeDocument(doc: any, profileId: string, fullName: string = '') {
     const title = doc?.title?.trim?.() ?? doc?.title;
     const year =
       Number(doc?.source?.publishYear) ||
@@ -245,6 +285,7 @@ export class WosFetcherService {
       sourcePlatform: WosFetcherService.PLATFORM_CODE,
       externalPublicationId: doc?.uid ?? doc?.id ?? '',
       profileId,
+      authorPosition: this.findAuthorPosition(doc, fullName),
     };
   }
 

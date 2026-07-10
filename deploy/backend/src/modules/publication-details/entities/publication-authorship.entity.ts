@@ -21,6 +21,9 @@ export class PublicationAuthorship {
   @Column({ type: 'varchar', length: 50 })
   discoveredVia: string;
 
+  @Column({ type: 'int', nullable: true })
+  authorPosition: number | null;
+
   @CreateDateColumn()
   createdAt: Date;
 }
