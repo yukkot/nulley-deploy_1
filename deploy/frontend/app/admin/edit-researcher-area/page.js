@@ -52,12 +52,12 @@ export default function EditResearcherAreaPage() {
       });
       const area = areas.find((a) => a.id === selectedAreaId);
       setResearchers((prev) => prev.map((r) => (r.id === selectedId ? { ...r, area } : r)));
-      setAssignMsg({ type: 'success', text: 'Area assigned successfully.' });
+      setAssignMsg({ type: 'success', text: 'Academic unit assigned successfully.' });
       // Invalida la caché del router para que "Our Academics", los perfiles y
       // Publications muestren el área nueva sin borrar caché manualmente.
       router.refresh();
     } catch (err) {
-      setAssignMsg({ type: 'error', text: err.message || 'Could not assign the area.' });
+      setAssignMsg({ type: 'error', text: err.message || 'Could not assign the academic unit.' });
     } finally {
       setSaving(false);
     }
@@ -75,10 +75,10 @@ export default function EditResearcherAreaPage() {
       });
       setAreas((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
       setNewAreaName('');
-      setCreateMsg({ type: 'success', text: `Area "${created.name}" created.` });
+      setCreateMsg({ type: 'success', text: `academic unit "${created.name}" created.` });
       router.refresh();
     } catch (err) {
-      setCreateMsg({ type: 'error', text: err.message || 'Could not create the area.' });
+      setCreateMsg({ type: 'error', text: err.message || 'Could not create the academic unit.' });
     } finally {
       setCreating(false);
     }
@@ -88,7 +88,7 @@ export default function EditResearcherAreaPage() {
     const area = areas.find((a) => a.id === id);
     if (!area) return;
     // Confirmación simple para evitar borrados accidentales.
-    if (!window.confirm(`Delete the area "${area.name}"? Researchers assigned to it will be left without an area.`)) {
+    if (!window.confirm(`Delete the academic unit "${area.name}"? Researchers assigned to it will be left without an acdemic unit.`)) {
       return;
     }
     setDeletingId(id);
@@ -98,10 +98,10 @@ export default function EditResearcherAreaPage() {
       setAreas((prev) => prev.filter((a) => a.id !== id));
       // Los investigadores que tenían esa área quedan sin área.
       setResearchers((prev) => prev.map((r) => (r.area?.id === id ? { ...r, area: null } : r)));
-      setDeleteMsg({ type: 'success', text: `Area "${area.name}" deleted.` });
+      setDeleteMsg({ type: 'success', text: `academic unit "${area.name}" deleted.` });
       router.refresh();
     } catch (err) {
-      setDeleteMsg({ type: 'error', text: err.message || 'Could not delete the area.' });
+      setDeleteMsg({ type: 'error', text: err.message || 'Could not delete the academic unit.' });
     } finally {
       setDeletingId('');
     }
@@ -121,7 +121,7 @@ export default function EditResearcherAreaPage() {
 
         {/* ===== Asignar área a investigador ===== */}
         <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Assign area to a researcher</h2>
+          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Assign academic unit to a researcher</h2>
 
           <label style={labelStyle}>
             <span style={labelText}>Researcher</span>
@@ -162,7 +162,7 @@ export default function EditResearcherAreaPage() {
 
         {/* ===== Crear nueva área ===== */}
         <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.5rem' }}>
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Create new area</h2>
+          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Create new academic unit</h2>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <input
               type="text"
@@ -181,9 +181,9 @@ export default function EditResearcherAreaPage() {
 
         {/* ===== Eliminar áreas ===== */}
         <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.5rem' }}>
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Existing areas</h2>
+          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Existing academic unit</h2>
           {areas.length === 0 ? (
-            <p style={{ color: 'var(--muted)', margin: 0 }}>No areas yet. Create one above.</p>
+            <p style={{ color: 'var(--muted)', margin: 0 }}>No academic unit yet. Create one above.</p>
           ) : (
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {areas.map((a) => (
