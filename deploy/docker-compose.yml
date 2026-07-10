@@ -1,5 +1,3 @@
-
-
 services:
   postgres:
     image: postgres:16
@@ -84,8 +82,12 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-    ports:
-      - "6001:6001"
+    # Ya NO expone puerto al host directamente: el contenedor 'nginx' de
+    # abajo es quien escucha en el 6001 (requisito del profesor) y reenvía
+    # aquí por la red interna de Docker.
+    # Para depurar directo sin pasar por nginx, descomenta:
+    # ports:
+    #   - "6001:6001"
 
   frontend:
     build:
@@ -105,8 +107,29 @@ services:
       # backend por la red interna de docker-compose. Si el backend usa
       # API_GLOBAL_PREFIX, esta URL debe incluir el mismo prefijo.
       API_URL_INTERNAL: ${API_URL_INTERNAL:-http://backend:6001}
+    # Ya NO expone puerto al host directamente: el contenedor 'nginx' de
+    # abajo escucha en el 6000 y reenvía aquí por la red interna.
+    # Para depurar directo sin pasar por nginx, descomenta:
+    # ports:
+    #   - "6000:6000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: nulley-nginx
+    restart: unless-stopped
+    depends_on:
+      - frontend
+      - backend
+    volumes:
+      # Config propia de Nulley, versionada dentro del proyecto.
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    # Requisito del profesor: Nulley debe alojarse en los puertos 6000
+    # (frontend) y 6001 (backend). Es este contenedor 'nginx' el que
+    # efectivamente escucha en ambos puertos del host y reenvía
+    # internamente a 'frontend' y 'backend' por la red de docker-compose.
     ports:
       - "6000:6000"
+      - "6001:6001"
 
 volumes:
   postgres_data:
