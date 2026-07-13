@@ -1,5 +1,4 @@
-// Datos estáticos que alimentan la navegación, la portada y algunos bloques
-// visuales. Se usan cuando el contenido no depende del backend.
+
 export const siteData = {
   navigation: [
     { href: '/', label: 'Publications' },
@@ -124,11 +123,11 @@ export const siteData = {
   }
 };
 
-// Helper compartido para mostrar fechas en un formato legible.
 export function formatDate(dateString) {
   return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
-    year: 'numeric'
+    year: 'numeric',
+    timeZone: 'UTC',
   }).format(new Date(dateString));
 }
