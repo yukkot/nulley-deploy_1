@@ -109,21 +109,15 @@ export class WosFetcherService {
         );
         continue;
       }
-
-      const profile = await this.profileRepository.findOne({
-        where: { id: snapshot.researcherProfileId },
-        relations: ['researcher'],
-      });
-      const fullName = profile
-        ? `${profile.researcher.firstName} ${profile.researcher.lastName}`.trim()
-        : '';
+      // El snapshot ya guarda el externalId (RID) del perfil directamente
+      // — no hace falta consultar researcher_profiles/researchers para esto.
       const documents = this.flattenHits(snapshot.rawResponse);
       for (const doc of documents) {
         try {
           const normalized = this.normalizeDocument(
             doc,
             snapshot.researcherProfileId,
-            fullName,
+            snapshot.externalId,
           );
           if (!normalized) continue;
           await this.publicationDetailsService.upsert(normalized);
@@ -189,7 +183,7 @@ export class WosFetcherService {
 
     for (const doc of documents) {
       try {
-        const normalized = this.normalizeDocument(doc, profile.id, fullName);
+        const normalized = this.normalizeDocument(doc, profile.id, profile.externalId);
         if (!normalized) continue;
         await this.publicationDetailsService.upsert(normalized);
         result.stored += 1;
@@ -233,38 +227,62 @@ export class WosFetcherService {
     return out;
   }
 
-  private findAuthorPosition(doc: any, fullName: string): number | null {
-
-    let authors: any[] =
-      doc?.names?.authors ??
-      doc?.static_data?.summary?.names?.name ??
-      [];
-    if (!Array.isArray(authors)) authors = [authors].filter(Boolean);
-    if (authors.length === 0 || !fullName) return null;
-
-    const normalize = (s: string) =>
-      (s || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z\s]/g, '')
-        .trim();
-
-    const target = normalize(fullName);
-    const idx = authors.findIndex((a) => {
-      const candidate = normalize(
-        a?.wos_standard ?? a?.full_name ?? a?.displayName ?? a?.display_name ?? '',
-      );
-      return candidate && (candidate.includes(target) || target.includes(candidate));
-    });
-    if (idx === -1) return null;
-
-    const seqRaw = authors[idx]?.seq_no ?? authors[idx]?.['@seq_no'];
-    const seq = Number(seqRaw);
-    return Number.isFinite(seq) && seq > 0 ? seq : idx + 1;
+  /**
+   * Determina la posición del académico UCN dentro de la lista de autores
+   * del paper.
+   *
+   * ⚠️ SIN VERIFICAR EN VIVO: no se pudo confirmar contra la API real de
+   * WOS Starter (api.clarivate.com/apis/wos-starter/v1) qué forma exacta
+   * tiene el campo de autores en `doc` — la estructura
+   * `static_data.summary.names` es la de la API "Lite/Expanded" (XML/SOAP),
+   * más antigua, no necesariamente la de este producto REST más nuevo.
+   * Este método intenta AMBAS rutas posibles de forma defensiva, pero hay
+   * que confirmarlo con una llamada real antes de confiar en el resultado
+   * (ver `testByExternalId`, que ahora expone `authorPosition` en la
+   * respuesta para poder revisarlo a ojo).
+   *
+   * No tenemos un ID de autor para comparar como en Scopus (el "RID"/AI que
+   * guardamos como externalId identifica al INVESTIGADOR, no aparece tal
+   * cual dentro de cada autor individual en la lista), así que aquí no hay
+   * más remedio que comparar por NOMBRE — más frágil que el matching por ID
+   * de Scopus (variaciones de acentos, orden nombre/apellido, iniciales).
+   */
+  /**
+   * Determina la posición del académico UCN dentro de la lista de autores
+   * del paper.
+   *
+   * ✅ VERIFICADO EN VIVO contra la API real de WOS Starter (10/07/2026):
+   * `doc.names.authors` es un arreglo YA ORDENADO, y cada entrada trae
+   * `researcherId` — el mismo valor que guardamos como `externalId` del
+   * perfil (el RID, ej. "Q-6174-2017"). Comparamos por ese ID exacto, igual
+   * que con Scopus — mucho más confiable que comparar por nombre. No hay
+   * un campo de secuencia separado; la posición es el índice del arreglo + 1.
+   */
+  private findAuthorPosition(doc: any, profileExternalId: string): number | null {
+    const authors: any[] = Array.isArray(doc?.names?.authors) ? doc.names.authors : [];
+    if (authors.length === 0 || !profileExternalId) return null;
+    const idx = authors.findIndex(
+      (a) => String(a?.researcherId) === String(profileExternalId),
+    );
+    return idx === -1 ? null : idx + 1;
   }
 
-  private normalizeDocument(doc: any, profileId: string, fullName: string = '') {
+  /**
+   * Determina si el documento está en estado "Early Access" en WOS.
+   *
+   * ✅ VERIFICADO EN VIVO contra la API real de WOS Starter (10/07/2026):
+   * WOS reporta esto como un valor LITERAL dentro del arreglo `doc.types`
+   * (y también en `doc.sourceTypes`) — ej. `["Article", "Early Access"]`.
+   * Nada de heurísticas indirectas necesarias.
+   */
+  private detectDocumentStatus(doc: any): string | null {
+    const types: any[] = Array.isArray(doc?.types) ? doc.types : [];
+    return types.some((t) => typeof t === 'string' && t.toLowerCase() === 'early access')
+      ? 'Early Access'
+      : null;
+  }
+
+  private normalizeDocument(doc: any, profileId: string, profileExternalId: string = '') {
     const title = doc?.title?.trim?.() ?? doc?.title;
     const year =
       Number(doc?.source?.publishYear) ||
@@ -285,7 +303,8 @@ export class WosFetcherService {
       sourcePlatform: WosFetcherService.PLATFORM_CODE,
       externalPublicationId: doc?.uid ?? doc?.id ?? '',
       profileId,
-      authorPosition: this.findAuthorPosition(doc, fullName),
+      authorPosition: this.findAuthorPosition(doc, profileExternalId),
+      documentStatus: this.detectDocumentStatus(doc),
     };
   }
 
@@ -305,6 +324,7 @@ export class WosFetcherService {
       doi: doc?.identifiers?.doi ?? null,
       citedByCount: Number(doc?.citations?.[0]?.count ?? 0),
       uid: doc?.uid ?? doc?.id ?? '',
+      documentStatus: this.detectDocumentStatus(doc),
     };
   }
 

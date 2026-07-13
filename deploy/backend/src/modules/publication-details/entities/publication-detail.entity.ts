@@ -54,6 +54,19 @@ export class PublicationDetail {
   @Column({ type: 'text', nullable: true })
   url: string | null;
 
+  // Estado de publicación reportado por la plataforma de origen: por
+  // ejemplo "Early Access" (WOS) o "Article in Press" (Scopus) cuando el
+  // paper ya está disponible online pero aún no tiene volumen/número de
+  // revista asignado. NULL cuando la plataforma no reporta ningún estado
+  // especial (se asume publicación final) o no se pudo determinar.
+  //
+  // ⚠️ El valor de WOS (ver wos-fetcher.service.ts) usa una heurística SIN
+  // VERIFICAR contra la API real — confirmar con datos en vivo antes de
+  // confiar plenamente en él. El de Scopus (subtypeDescription) sí viene
+  // directo de un campo que la API ya entrega tal cual.
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  documentStatus: string | null;
+
   @OneToMany(() => PublicationAuthorship, (a) => a.publication, {
     cascade: true,
   })

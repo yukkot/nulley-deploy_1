@@ -34,6 +34,13 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 
+# El directorio de caché de ISR (.next/cache) no viene incluido en el
+# output "standalone" de Next. Sin esto, el usuario "node" (sin privilegios)
+# no puede crearlo él mismo bajo /app (que queda con dueño root al copiar) →
+# EACCES al intentar cachear cada página. Lo creamos y le damos dueño "node"
+# ANTES de cambiar de usuario.
+RUN mkdir -p .next/cache && chown -R node:node .next
+
 USER node
 
 EXPOSE 3000

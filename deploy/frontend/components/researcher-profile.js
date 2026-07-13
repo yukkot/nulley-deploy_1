@@ -383,6 +383,7 @@ function viewToggleStyle(active) {
   };
 }
 
+// Compact list row for a publication
 function PublicationRow({ pub }) {
   const platform = (pub.sources?.[0]?.platform || '').toUpperCase();
   const url = getPlatformUrl(pub);
@@ -409,6 +410,11 @@ function PublicationRow({ pub }) {
       )}
       {pub.jif && (
         <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', backgroundColor: 'var(--surface-panel)', color: 'var(--text)', border: '1px solid var(--border)' }}>JIF {pub.jif}</span>
+      )}
+      {pub.year && (
+        <span style={{ fontSize: '0.78rem', color: 'var(--muted)', minWidth: '40px', textAlign: 'right' }}>
+          {pub.year}
+        </span>
       )}
       {platform && (
         <span style={{ fontSize: '0.72rem', color: 'var(--muted)', minWidth: '52px', textAlign: 'right' }}>

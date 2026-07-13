@@ -73,6 +73,10 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
   const yearsSet = new Set();
   // counts: researcherId -> platformCode -> year -> count
   const counts = new Map();
+  // specialCounts: researcherId -> platformCode -> year -> cuántas de esas
+  // están en Early Access (WOS) / Article in Press (Scopus). Mismo shape
+  // que `counts`, pero solo cuenta las que tienen `documentStatus` seteado.
+  const specialCounts = new Map();
 
   for (const pub of allPublications) {
     if (!pub.year) continue;
@@ -95,6 +99,14 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
       if (!byPlatform.has(platformCode)) byPlatform.set(platformCode, new Map());
       const byYear = byPlatform.get(platformCode);
       byYear.set(pub.year, (byYear.get(pub.year) || 0) + 1);
+
+      if (pub.documentStatus) {
+        if (!specialCounts.has(rid)) specialCounts.set(rid, new Map());
+        const specialByPlatform = specialCounts.get(rid);
+        if (!specialByPlatform.has(platformCode)) specialByPlatform.set(platformCode, new Map());
+        const specialByYear = specialByPlatform.get(platformCode);
+        specialByYear.set(pub.year, (specialByYear.get(pub.year) || 0) + 1);
+      }
     }
   }
 
@@ -116,6 +128,10 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
       const scopusTotal = Array.from(scopusByYearMap.values()).reduce((s, c) => s + c, 0);
       const uniqueTotal = (groupedByResearcher?.get(r.id) || []).length;
 
+      const specialByPlatform = specialCounts.get(r.id) || new Map();
+      const wosEarlyAccessByYear = Object.fromEntries(specialByPlatform.get('WOS') || new Map());
+      const scopusInPressByYear = Object.fromEntries(specialByPlatform.get('SCOPUS') || new Map());
+
       return {
         fullName: `${r.firstName} ${r.lastName}`.trim(),
         wosId: wosProfile?.externalId || '',
@@ -125,6 +141,8 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
         wosTotal,
         scopusTotal,
         uniqueTotal,
+        wosEarlyAccessByYear,
+        scopusInPressByYear,
       };
     });
 

@@ -273,6 +273,10 @@ function buildSinglePlatformSummarySheet(years, rows, platform) {
   const byYearKey = platform === 'wos' ? 'wosByYear' : 'scopusByYear';
   const totalKey = platform === 'wos' ? 'wosTotal' : 'scopusTotal';
   const label = platform === 'wos' ? 'WOS' : 'SCOPUS';
+  // Cada plataforma usa su propio nombre para este estado "en curso":
+  // WOS lo llama "Early Access", Scopus lo llama "Article in Press".
+  const specialByYearKey = platform === 'wos' ? 'wosEarlyAccessByYear' : 'scopusInPressByYear';
+  const specialLabel = platform === 'wos' ? 'Early Access' : 'Article in Press';
 
   const header = [
     'Name',
@@ -281,9 +285,24 @@ function buildSinglePlatformSummarySheet(years, rows, platform) {
     'TOTAL',
   ];
 
+  // Para una celda de año dada, arma el valor a mostrar: el número solo si
+  // no hay ninguna en Early Access/Article in Press ese año, o
+  // "N (M son Early Access)" si sí las hay — visible directo en la celda,
+  // no como comentario oculto.
+  function cellValue(count, specialCount) {
+    if (!specialCount) return count;
+    const verbo = specialCount === 1 ? 'es' : 'son';
+    const plural = specialCount === 1 ? 'ón' : 'ones';
+    return `${count} (${specialCount} publicaci${plural} ${verbo} ${specialLabel})`;
+  }
+
   const dataRows = rows.map((r) => {
     const row = [r.fullName, r[idKey] || ''];
-    for (const y of years) row.push(r[byYearKey]?.[y] || 0);
+    for (const y of years) {
+      const count = r[byYearKey]?.[y] || 0;
+      const specialCount = r[specialByYearKey]?.[y] || 0;
+      row.push(cellValue(count, specialCount));
+    }
     row.push(r[totalKey] || 0);
     return row;
   });
@@ -296,6 +315,7 @@ function buildSinglePlatformSummarySheet(years, rows, platform) {
 
   const ws = XLSX.utils.aoa_to_sheet([header, ...dataRows, totalsRow]);
   ws['!cols'] = header.map((_, i) => ({ wch: i === 0 ? 24 : 12 }));
+
   return ws;
 }
 

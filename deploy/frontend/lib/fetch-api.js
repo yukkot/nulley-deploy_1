@@ -1,4 +1,3 @@
-
 function resolveApiUrl() {
   if (typeof window === 'undefined') {
     // Server-side: prioriza la URL interna; si no está, cae a la pública.
@@ -39,6 +38,12 @@ export async function fetchAPI(endpoint, options = {}) {
   const url = `${resolveApiUrl()}${endpoint}`;
   try {
     const response = await fetch(url, {
+      // Sin esto, Next.js puede cachear el resultado de este fetch()
+      // indefinidamente (su "Data Cache"), incluso en una página marcada
+      // como force-dynamic — son mecanismos separados. 'no-store' fuerza a
+      // pedir datos frescos SIEMPRE, evitando que quede "pegada" una
+      // respuesta vieja (por ejemplo, de antes de correr un sync).
+      cache: 'no-store',
       ...options,
       headers: {
         'Content-Type': 'application/json',
@@ -69,6 +74,7 @@ export async function fetchAPIStrict(endpoint, options = {}) {
   let response;
   try {
     response = await fetch(url, {
+      cache: 'no-store',
       ...options,
       headers: {
         'Content-Type': 'application/json',
