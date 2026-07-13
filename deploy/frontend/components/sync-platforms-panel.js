@@ -26,7 +26,7 @@ function PlatformResultCard({ label, outcome }) {
 
       {isError ? (
         <p style={{ margin: 0, fontSize: '0.9rem', color: '#991b1b' }}>
-          {outcome.failureReason || 'Ocurrió un error al sincronizar.'}
+          {outcome.failureReason || 'An error occurred while syncing.'}
         </p>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
@@ -106,7 +106,7 @@ export default function SyncPlatformsPanel() {
         }
       } catch (err) {
         // Si el polling falla (ej. token expirado), detenemos y mostramos el error.
-        setStartError(err instanceof Error ? err.message : 'Error consultando el estado.');
+        setStartError(err instanceof Error ? err.message : 'Error checking status.');
         stopPolling();
       }
     }, POLL_INTERVAL_MS);
@@ -123,7 +123,7 @@ export default function SyncPlatformsPanel() {
         pollJob(newJob.id);
       }
     } catch (err) {
-      setStartError(err instanceof Error ? err.message : 'Error desconocido al sincronizar.');
+      setStartError(err instanceof Error ? err.message : 'Unknown error while syncing.');
     } finally {
       setStarting(false);
     }
@@ -184,14 +184,14 @@ export default function SyncPlatformsPanel() {
             color: '#991b1b',
           }}
         >
-          <p style={{ margin: 0 }}>❌ failed job: {job.error || 'Unknow error.'}</p>
+          <p style={{ margin: 0 }}>Failed job: {job.error || 'Unknow error.'}</p>
         </div>
       )}
 
       {job?.status === 'completed' && job.result && (
         <div style={{ marginTop: '1.25rem' }}>
           <p style={{ marginBottom: '0.75rem', fontSize: '0.85rem', color: 'var(--muted)' }}>
-            ✅ Done {(job.result.durationMs / 1000).toFixed(1)} s.
+            Done {(job.result.durationMs / 1000).toFixed(1)} s.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
             <PlatformResultCard label="Web of Science" outcome={job.result.wos} />
