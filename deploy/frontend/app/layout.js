@@ -1,5 +1,6 @@
 import { Manrope, Space_Grotesk } from 'next/font/google';
 import TopNav from '@/components/top-nav';
+import Footer from '@/components/footer';
 import './globals.css';
 
 // Se cargan dos familias tipográficas para separar texto y títulos.
@@ -30,6 +31,7 @@ export default function RootLayout({ children }) {
           {/* Cada página inyecta su contenido dentro de <main>. */}
           <main>{children}</main>
           <footer className="site-footer">
+            <Footer />
           </footer>
         </div>
       </body>
