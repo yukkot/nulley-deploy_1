@@ -6,7 +6,7 @@ import { useResearcherProfiles } from '@/lib/use-profiles';
 export default function ResearcherProfilesList() {
   const { profiles, loading, error } = useResearcherProfiles();
 
-  if (loading) return <p>Cargando perfiles...</p>;
+  if (loading) return <p>Loading profiles...</p>;
   if (error) return <p style={{ color: '#dc2626' }}>❌ Error: {error}</p>;
   if (!profiles || profiles.length === 0)
     return <p>There are no profiles available</p>;
