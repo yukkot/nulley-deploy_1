@@ -152,7 +152,7 @@ export default function UploadJcrForm() {
             borderRadius: '4px',
           }}
         >
-          <h3 style={{ marginTop: 0, color: '#166534' }}>JCR {result.jcrYear} importado</h3>
+          <h3 style={{ marginTop: 0, color: '#166534' }}>Imported {result.jcrYear} JCR</h3>
 
           <div
             style={{
