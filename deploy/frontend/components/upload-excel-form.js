@@ -2,19 +2,16 @@
 
 import { useState } from 'react';
 
-// Formulario cliente para seleccionar un Excel, validarlo y enviarlo al backend.
 export default function UploadExcelForm() {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
-  // Se ejecuta cuando el usuario elige un archivo.
   const handleFileChange = (e) => {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
 
-    // Validar que sea un archivo Excel
     const validTypes = [
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
       'application/vnd.ms-excel', // .xls
@@ -32,7 +29,6 @@ export default function UploadExcelForm() {
     console.log(`Selected File: ${selectedFile.name}`);
   };
 
-  // Se ejecuta al enviar el formulario y dispara el POST /upload/excel.
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!file) return;
@@ -66,7 +62,6 @@ export default function UploadExcelForm() {
       setResult(data);
       setFile(null);
 
-      // Limpiar el input de archivo para permitir una nueva importación.
       const fileInput = document.querySelector('input[type="file"]');
       if (fileInput) fileInput.value = '';
     } catch (err) {

@@ -16,9 +16,6 @@ export class Researcher {
   @Column({ type: 'varchar', length: 120 })
   lastName: string;
 
-  // Área/escuela como relación con la tabla `areas`. Nullable: un investigador
-  // puede no tener área asignada. onDelete SET NULL: si se borra un área, los
-  // investigadores que la tenían quedan sin área (no se borran).
   @ManyToOne(() => Area, (area) => area.researchers, {
     nullable: true,
     onDelete: 'SET NULL',

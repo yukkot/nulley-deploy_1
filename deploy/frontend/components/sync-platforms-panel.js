@@ -251,14 +251,14 @@ export default function SyncPlatformsPanel() {
             color: '#991b1b',
           }}
         >
-          <p style={{ margin: 0 }}>❌ failed job: {job.error || 'Unknown error.'}</p>
+          <p style={{ margin: 0 }}>failed job: {job.error || 'Unknown error.'}</p>
         </div>
       )}
 
       {job?.status === 'completed' && job.result && (
         <div style={{ marginTop: '1.25rem' }}>
           <p style={{ marginBottom: '0.75rem', fontSize: '0.85rem', color: 'var(--muted)' }}>
-            ✅ Done {(job.result.durationMs / 1000).toFixed(1)} s.
+            Done {(job.result.durationMs / 1000).toFixed(1)} s.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
             <PlatformResultCard label="Web of Science" outcome={job.result.wos} />

@@ -2,7 +2,6 @@
 
 import { useResearcherProfiles } from '@/lib/use-profiles';
 
-// Lista todos los perfiles cuando la vista necesita mostrar auditoría de cuentas.
 export default function ResearcherProfilesList() {
   const { profiles, loading, error } = useResearcherProfiles();
 

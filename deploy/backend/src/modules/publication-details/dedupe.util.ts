@@ -2,9 +2,6 @@
  * Deduplicación de publicaciones por prioridad de fuente.
  *
  * Prioridad: WOS > SCOPUS > ORCID.
- * Cuando el mismo paper aparece desde varias fuentes (no fusionado por DOI),
- * se conserva una sola copia: la de la fuente de mayor prioridad.
- * Las citas se mantienen tal cual vienen del registro prioritario (dato puro).
  */
 
 export const SOURCE_PRIORITY: Record<string, number> = {
@@ -13,7 +10,6 @@ export const SOURCE_PRIORITY: Record<string, number> = {
   ORCID: 1,
 };
 
-/** Rango de prioridad de un paper = máxima prioridad entre sus `sources`. */
 export function sourceRank(pub: {
   sources?: Array<{ platform?: string }>;
 }): number {
@@ -36,10 +32,6 @@ export function dedupeKey(pub: {
   return `ty:${t}|${pub.year ?? ''}`;
 }
 
-/**
- * Agrupa y conserva, por cada grupo, el registro de mayor prioridad de fuente.
- * En empate de prioridad, gana el que tenga más citas (desempate razonable).
- */
 export function dedupeByPriority<
   T extends {
     sources?: Array<{ platform?: string }>;

@@ -37,8 +37,7 @@ export class WosFetcherService {
 
   /**
    * Sincroniza todos los perfiles WOS, o solo los de un subconjunto de
-   * investigadores si se pasa `researcherIds` (usado por el sync selectivo
-   * desde el panel de admin — permite elegir a 1 o más en vez de todos).
+   * investigadores si se pasa `researcherIds`
    */
   async syncAllProfiles(researcherIds?: string[]): Promise<WosSyncResult[]> {
     this.ensureApiKey();
@@ -237,37 +236,7 @@ export class WosFetcherService {
     return out;
   }
 
-  /**
-   * Determina la posición del académico UCN dentro de la lista de autores
-   * del paper.
-   *
-   * ⚠️ SIN VERIFICAR EN VIVO: no se pudo confirmar contra la API real de
-   * WOS Starter (api.clarivate.com/apis/wos-starter/v1) qué forma exacta
-   * tiene el campo de autores en `doc` — la estructura
-   * `static_data.summary.names` es la de la API "Lite/Expanded" (XML/SOAP),
-   * más antigua, no necesariamente la de este producto REST más nuevo.
-   * Este método intenta AMBAS rutas posibles de forma defensiva, pero hay
-   * que confirmarlo con una llamada real antes de confiar en el resultado
-   * (ver `testByExternalId`, que ahora expone `authorPosition` en la
-   * respuesta para poder revisarlo a ojo).
-   *
-   * No tenemos un ID de autor para comparar como en Scopus (el "RID"/AI que
-   * guardamos como externalId identifica al INVESTIGADOR, no aparece tal
-   * cual dentro de cada autor individual en la lista), así que aquí no hay
-   * más remedio que comparar por NOMBRE — más frágil que el matching por ID
-   * de Scopus (variaciones de acentos, orden nombre/apellido, iniciales).
-   */
-  /**
-   * Determina la posición del académico UCN dentro de la lista de autores
-   * del paper.
-   *
-   * ✅ VERIFICADO EN VIVO contra la API real de WOS Starter (10/07/2026):
-   * `doc.names.authors` es un arreglo YA ORDENADO, y cada entrada trae
-   * `researcherId` — el mismo valor que guardamos como `externalId` del
-   * perfil (el RID, ej. "Q-6174-2017"). Comparamos por ese ID exacto, igual
-   * que con Scopus — mucho más confiable que comparar por nombre. No hay
-   * un campo de secuencia separado; la posición es el índice del arreglo + 1.
-   */
+
   private findAuthorPosition(doc: any, profileExternalId: string): number | null {
     const authors: any[] = Array.isArray(doc?.names?.authors) ? doc.names.authors : [];
     if (authors.length === 0 || !profileExternalId) return null;
@@ -277,14 +246,6 @@ export class WosFetcherService {
     return idx === -1 ? null : idx + 1;
   }
 
-  /**
-   * Determina si el documento está en estado "Early Access" en WOS.
-   *
-   * ✅ VERIFICADO EN VIVO contra la API real de WOS Starter (10/07/2026):
-   * WOS reporta esto como un valor LITERAL dentro del arreglo `doc.types`
-   * (y también en `doc.sourceTypes`) — ej. `["Article", "Early Access"]`.
-   * Nada de heurísticas indirectas necesarias.
-   */
   private detectDocumentStatus(doc: any): string | null {
     const types: any[] = Array.isArray(doc?.types) ? doc.types : [];
     return types.some((t) => typeof t === 'string' && t.toLowerCase() === 'early access')

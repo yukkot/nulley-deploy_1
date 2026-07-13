@@ -7,7 +7,6 @@ const QUARTILE_COLORS = {
   Q4: { bg: 'rgba(239,68,68,0.15)',  text: '#dc2626', border: 'rgba(239,68,68,0.4)' },
 };
 
-// Identidad por plataforma de origen
 const PLATFORM_BADGE = {
   WOS:    { label: 'Web of Science', short: 'WoS',    bg: 'rgba(110,52,140,0.18)',  text: '#a96fd0', border: 'rgba(150,80,190,0.45)' },
   SCOPUS: { label: 'Scopus',         short: 'Scopus', bg: 'rgba(214,90,40,0.16)',   text: '#e0763f', border: 'rgba(214,90,40,0.45)' },
@@ -71,7 +70,7 @@ export default function ContentCard({
       data-tone={tone}
       style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
-      {/* Top: solo el contador de citas (el badge de plataforma se movió abajo) */}
+      {/* Top: solo el contador de citas */}
       <div className="content-card__top">
         {stat ? <span className="content-card__metric">{stat}</span> : null}
       </div>

@@ -8,7 +8,6 @@ import { SyncSelectedDto } from './dto/sync-selected.dto';
  * administración. Reemplazan la ejecución manual de:
  *   POST /wos-fetcher/sync
  *   POST /scopus-fetcher/sync
- * por comandos en la terminal, ya que en producción no habrá acceso a shell.
  *
  * Funcionan como un trabajo asíncrono: el POST arranca la sincronización en
  * background y responde de inmediato con un jobId; el GET se usa para
@@ -22,13 +21,6 @@ export class PlatformSyncController {
    * POST /platform-sync/sync-all
    * → arranca la sincronización de todos los perfiles WOS y Scopus
    *   registrados en la base de datos, en paralelo, en segundo plano.
-   *   Responde 202 (Accepted) de inmediato con { id, status: 'running', ... }.
-   *   Si ya hay un job corriendo, devuelve ese mismo job en vez de duplicarlo.
-   *   Requiere sesión de administrador (JwtAuthGuard).
-   *
-   *   Body opcional: { researcherIds: string[] }. Si se manda, la
-   *   sincronización se limita solo a esos investigadores (botón "Sync
-   *   selected researchers" del panel de admin) en vez de todos.
    */
   @Post('sync-all')
   @UseGuards(JwtAuthGuard)
@@ -41,7 +33,6 @@ export class PlatformSyncController {
    * GET /platform-sync/sync-all/:jobId
    * → consulta el estado de un job de sincronización ('running' | 'completed'
    *   | 'failed') y, cuando termina, el resumen de resultados por plataforma.
-   *   Requiere sesión de administrador (JwtAuthGuard).
    */
   @Get('sync-all/:jobId')
   @UseGuards(JwtAuthGuard)

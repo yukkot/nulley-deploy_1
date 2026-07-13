@@ -56,7 +56,6 @@ export class JcrImportService {
     const totalInFile = rows.length;
     let withoutIssn = 0;
 
-    // Normalizar y deduplicar por ISSN normalizado (último gana)
     const byIssn = new Map<string, JournalImpact>();
     for (const row of rows) {
       if (!row.issn) {
@@ -82,15 +81,12 @@ export class JcrImportService {
 
     const entries = Array.from(byIssn.values());
 
-    // Reemplazar los datos del año (idempotente al re-subir el mismo archivo)
     await this.journalImpactRepository.delete({ jcrYear });
-    // Guardar en lotes para no saturar memoria/consulta
     const BATCH = 1000;
     for (let i = 0; i < entries.length; i += BATCH) {
       await this.journalImpactRepository.save(entries.slice(i, i + BATCH));
     }
 
-    // Refrescar el índice en memoria
     await this.jcrResolver.reload();
 
     const result = {
@@ -107,7 +103,6 @@ export class JcrImportService {
     return result;
   }
 
-  /** Guarda el JIF como string preservando "<0.1"; null si no hay dato. */
   private normalizeJif(value: number | string | null | undefined): string | null {
     if (value === null || value === undefined) return null;
     const s = String(value).trim();

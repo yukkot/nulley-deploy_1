@@ -41,8 +41,7 @@ export class ScopusFetcherService {
 
   /**
    * Sincroniza todos los perfiles Scopus, o solo los de un subconjunto de
-   * investigadores si se pasa `researcherIds` (usado por el sync selectivo
-   * desde el panel de admin — permite elegir a 1 o más en vez de todos).
+   * investigadores si se pasa `researcherIds`
    */
   async syncAllProfiles(researcherIds?: string[]): Promise<ScopusSyncResult[]> {
     this.ensureApiKey();
@@ -103,10 +102,7 @@ export class ScopusFetcherService {
     };
   }
 
-  /**
-   * Used by `POST /publication-details/rebuild-from-snapshots` to
-   * repopulate the relational tables after the co-authorship refactor
-   */
+
   async reprocessAllSnapshots(): Promise<{
     snapshotsProcessed: number;
     publicationsUpserted: number;
@@ -252,15 +248,7 @@ export class ScopusFetcherService {
     return out;
   }
 
-  /**
-   * Determina la posición del académico UCN dentro de la lista completa de
-   * autores del paper, comparando el AU-ID (externalId del perfil) contra
-   * el campo `authid` de cada autor en el arreglo `author` que devuelve
-   * Scopus (pedido explícitamente vía el parámetro `field` de la consulta).
-   * Devuelve null si el arreglo no viene, o si no se encuentra una
-   * coincidencia exacta de authid (puede pasar si Scopus indexó ese
-   * autor bajo un AU-ID ligeramente distinto en este paper puntual).
-   */
+
   private findAuthorPosition(entry: any, profileExternalId: string): number | null {
     const authors: any[] = Array.isArray(entry?.author) ? entry.author : [];
     if (authors.length === 0 || !profileExternalId) return null;
@@ -293,12 +281,6 @@ export class ScopusFetcherService {
       externalPublicationId: entry?.eid ?? '',
       profileId,
       authorPosition: this.findAuthorPosition(entry, profileExternalId),
-      // Scopus ya reporta esto directo en `subtypeDescription` — valores
-      // típicos: "Article", "Conference Paper", "Review", "Article in
-      // Press", etc. Guardamos el texto tal cual solo cuando indica un
-      // estado "en curso" (in press); para el resto dejamos null (se
-      // asume publicación final, sin necesidad de guardar "Article",
-      // "Review", etc. como si fueran un estado especial).
       documentStatus: this.isInPress(entry?.subtypeDescription) ? 'Article in Press' : null,
     };
   }

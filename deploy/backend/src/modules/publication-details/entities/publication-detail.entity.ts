@@ -28,15 +28,12 @@ export class PublicationDetail {
   @Column({ type: 'varchar', length: 5, nullable: true })
   quartile: string | null;
 
-  // --- NUEVO: factor de impacto JCR (Web of Science) ---
-  // Se guarda como string para preservar valores como "<0.1" tal cual.
   @Column({ type: 'varchar', length: 20, nullable: true })
   jif: string | null;
 
   // Año de la edición JCR de la que provienen jif/quartile (cuando vienen de JCR).
   @Column({ type: 'int', nullable: true })
   jcrYear: number | null;
-  // -----------------------------------------------------
 
   @Column({ type: 'varchar', length: 200, nullable: true })
   mainCategory: string | null;
@@ -55,15 +52,7 @@ export class PublicationDetail {
   url: string | null;
 
   // Estado de publicación reportado por la plataforma de origen: por
-  // ejemplo "Early Access" (WOS) o "Article in Press" (Scopus) cuando el
-  // paper ya está disponible online pero aún no tiene volumen/número de
-  // revista asignado. NULL cuando la plataforma no reporta ningún estado
-  // especial (se asume publicación final) o no se pudo determinar.
-  //
-  // ⚠️ El valor de WOS (ver wos-fetcher.service.ts) usa una heurística SIN
-  // VERIFICAR contra la API real — confirmar con datos en vivo antes de
-  // confiar plenamente en él. El de Scopus (subtypeDescription) sí viene
-  // directo de un campo que la API ya entrega tal cual.
+  // ejemplo "Early Access" (WOS) o "Article in Press" (Scopus)
   @Column({ type: 'varchar', length: 100, nullable: true })
   documentStatus: string | null;
 

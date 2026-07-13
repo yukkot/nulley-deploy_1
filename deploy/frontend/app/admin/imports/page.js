@@ -14,7 +14,6 @@ function formatDate(value) {
 
 export default async function ImportsPage() {
 
-  // Esta pantalla se renderiza en servidor y consulta el historial completo.
   const imports = (await fetchAPI('/imports')) || [];
 
   return (

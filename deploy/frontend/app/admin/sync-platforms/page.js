@@ -5,8 +5,6 @@ export const metadata = {
   title: 'Sync WOS/Scopus | Nulley',
 };
 
-// Página de administración para sincronizar WOS y Scopus con un botón,
-// sin necesidad de ejecutar comandos por terminal en el servidor.
 export default function SyncPlatformsPage() {
   return (
     <section className="page-stack">

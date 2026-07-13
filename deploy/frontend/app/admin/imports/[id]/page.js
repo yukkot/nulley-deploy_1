@@ -76,7 +76,6 @@ export default async function ImportDetailPage({ params }) {
         </article>
 
         {Array.isArray(importData.errorMessages) && importData.errorMessages.length > 0 && (
-          /* Los errores detallados se muestran solo si el backend los reportó. */
           <article className="panel-card panel-card--wide">
             <h3 style={{ color: '#dc2626' }}>⚠️ Errors ({importData.errorMessages.length})</h3>
             <ul style={{ marginTop: '1rem', fontSize: '0.95rem', lineHeight: '1.6' }}>

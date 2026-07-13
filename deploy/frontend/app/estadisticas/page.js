@@ -7,8 +7,6 @@ export const metadata = {
 
 export const dynamic = 'force-dynamic'; 
 
-//presentamos toda la seccion de estadisticas
-//en la que se delega la carga de los elementos a sus hijos
 export default function EstadisticasPage() {
   return (
     <section className="page-stack">

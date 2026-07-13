@@ -2,7 +2,6 @@
 
 import { usePlatforms } from '@/lib/use-platforms';
 
-// Selector reutilizable para escoger una plataforma del backend.
 export default function PlatformSelect({ value, onChange, disabled = false }) {
   const { platforms, loading, error } = usePlatforms();
 

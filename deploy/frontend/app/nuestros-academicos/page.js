@@ -25,10 +25,6 @@ function dedupeKey(pub) {
   return `ty:${t}|${pub.year ?? ''}`;
 }
 
-/**
- * Agrupa publicaciones por investigador, deduplicadas por prioridad.
- * Devuelve Map<researcherId, publicacionesDeduplicadas[]>.
- */
 function groupPublicationsByResearcher(allPublications) {
   const byResearcher = new Map(); // rid -> Map<key, pub>
 
@@ -153,11 +149,9 @@ function buildPlatformPublicationRows(allPublications) {
 
       if (platformCode === 'WOS') wosRows.push(row);
       else if (platformCode === 'SCOPUS') scopusRows.push(row);
-      // Otras plataformas (ej. ORCID) quedan fuera: este reporte es WOS/Scopus.
     }
   }
 
-  // Orden: por académico y luego por año más reciente primero.
   const byAcademicThenYearDesc = (x, y) =>
     x.Academic.localeCompare(y.Academic) || ((y.Year || 0) - (x.Year || 0));
   wosRows.sort(byAcademicThenYearDesc);
@@ -188,8 +182,6 @@ export default async function AcademicosPage() {
     ? buildPlatformPublicationRows(publicationsResult)
     : { wosRows: [], scopusRows: [] };
 
-  // Preparar los datos que el componente cliente necesita (incluyendo las
-  // publicaciones, para poder exportarlas a Excel sin otra llamada).
   const academics = researchers
     .filter((r) => `${r.firstName} ${r.lastName}`.trim() !== 'NOTA:')
     .map((r) => {

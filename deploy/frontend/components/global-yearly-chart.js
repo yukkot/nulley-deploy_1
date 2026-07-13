@@ -37,10 +37,6 @@ const MOCK_RESEARCHERS = mockStats.yearlyPerResearcher.map((r, i) => ({
   collaboratorsAffected: [],
 }));
 
-// Accumulates the impact of ALL selected researchers
-// Construye datasets usando el resultado del endpoint counterfactual-group
-// groupImpact viene de POST /statistics/counterfactual-group (tiene yearlyImpactLost real)
-// Si no hay groupImpact disponible aún, cae al cálculo local acumulado como fallback
 function buildAccumulatedDatasets(chartLabels, chartValues, impactsMap, isDark, groupImpact) {
   const primaryBorder = isDark ? 'rgba(125,211,252,0.95)' : 'rgba(0,95,204,0.8)';
   const primaryFill1  = isDark ? 'rgba(125,211,252,0.28)' : 'rgba(0,95,204,0.15)';
@@ -70,8 +66,6 @@ function buildAccumulatedDatasets(chartLabels, chartValues, impactsMap, isDark, 
 
   if (!impactsMap || impactsMap.size === 0) return [primary];
 
-  // Usar el yearlyImpactLost del endpoint de grupo si está disponible (más preciso)
-  // Si no, sumar individualmente como fallback
   const yearlyImpactSource = groupImpact?.yearlyImpactLost || null;
   const totalLostByYear = new Map();
 
@@ -129,7 +123,6 @@ function AccumulatedPanel({ impactsMap, globalTotal, groupImpact, isMock }) {
   const impacts = Array.from(impactsMap.values());
 
   // Usar datos del endpoint de grupo si están disponibles (sin doble conteo)
-  // Si no (modo mock o backend sin responder), sumar individualmente
   const totalLost      = groupImpact?.publicationsLost
     ?? impacts.reduce((s, i) => s + i.publicationsExclusiveToHim, 0);
   const citationsLost  = groupImpact?.citationsLost
@@ -326,8 +319,6 @@ export default function GlobalYearlyChart() {
     setGroupImpact(null);
   }, []);
 
-  // Llama a /statistics/counterfactual-group cada vez que cambia la selección
-  // para obtener el impacto real del grupo (sin doble conteo de co-autorías)
   useEffect(() => {
     if (impactsMap.size === 0) {
       setGroupImpact(null);

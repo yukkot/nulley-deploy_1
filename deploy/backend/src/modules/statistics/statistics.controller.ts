@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { StatisticsService } from './statistics.service';
  
-// Agregar este DTO (puede ir en el mismo archivo o en dto/counterfactual-group.dto.ts)
 import { IsArray, IsUUID, ArrayMinSize } from 'class-validator';
  
 export class CounterfactualGroupDto {

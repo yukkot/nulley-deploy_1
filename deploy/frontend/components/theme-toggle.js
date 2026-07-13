@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 export default function ThemeToggle() {
   const [theme, setTheme] = useState('dark');
 
-  // Corre una vez al montar: lee localStorage y sincroniza <html data-theme>.
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme');
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -16,7 +15,6 @@ export default function ThemeToggle() {
     setTheme(initialTheme);
   }, []);
 
-  // Este handler se dispara al hacer click en el botón.
   function toggleTheme() {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', nextTheme);

@@ -40,10 +40,10 @@ export default function DeleteResearcherPage() {
       setConfirmText('');
       setMsg({
         type: 'success',
-        text: `"${selectedFullName}" fue eliminado. ${
+        text: `"${selectedFullName}" was eliminated. ${
           result.orphanedPublicationsRemoved > 0
-            ? `${result.orphanedPublicationsRemoved} publicación(es) sin otros autores UCN también se eliminaron.`
-            : 'Ninguna publicación fue eliminada (todas las que tocaba seguían compartidas con otros académicos, o no tenía ninguna).'
+            ? `${result.orphanedPublicationsRemoved} Publications with no other UCN authors were also removed.`
+            : 'No publications were deleted.'
         }`,
       });
     } catch (err) {

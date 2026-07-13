@@ -34,23 +34,7 @@ export interface SyncJob {
 
 /**
  * Orquesta la sincronización de WOS y Scopus como un trabajo en segundo
- * plano (fire-and-forget + polling), en vez de una llamada HTTP síncrona.
- *
- * Antes esto se hacía a mano en el servidor, ejecutando:
- *   curl -X POST http://localhost:3000/wos-fetcher/sync
- *   curl -X POST http://localhost:3000/scopus-fetcher/sync
- *
- * Ahora el botón de administración dispara `startSyncJob()`, que responde
- * de inmediato con un jobId, mientras la sincronización real corre en
- * background. El frontend consulta `getJob(jobId)` cada pocos segundos
- * hasta que el estado sea 'completed' o 'failed'.
- *
- * NOTA DE ESCALABILIDAD: los jobs se guardan en un Map en memoria del
- * proceso. Esto es suficiente mientras el backend corra en una sola
- * instancia. Si en el futuro se despliega con varias instancias/réplicas
- * detrás de un load balancer, este Map debe moverse a un almacenamiento
- * compartido (Redis, una tabla en Postgres, o una cola como BullMQ) para
- * que cualquier instancia pueda responder el polling del estado del job.
+ * plano (fire-and-forget + polling)
  */
 @Injectable()
 export class PlatformSyncService {
@@ -66,20 +50,7 @@ export class PlatformSyncService {
   /**
    * Crea un nuevo job de sincronización y lo arranca en background.
    * Si ya hay un job corriendo, devuelve ese mismo job en vez de arrancar
-   * uno nuevo (evita duplicar llamadas a las APIs externas si alguien
-   * hace doble clic en el botón, o si dos administradores lo disparan
-   * casi al mismo tiempo).
-   */
-  /**
-   * Crea un nuevo job de sincronización y lo arranca en background.
-   * `researcherIds` (opcional): si se pasa, sincroniza SOLO esos
-   * investigadores en vez de todos — usado por el botón "Sync selected
-   * researchers" del panel de admin.
-   *
-   * Si ya hay un job corriendo, devuelve ese mismo job en vez de arrancar
-   * uno nuevo (evita duplicar llamadas a las APIs externas si alguien
-   * hace doble clic en el botón, o si dos administradores lo disparan
-   * casi al mismo tiempo).
+   * uno nuevo
    */
   startSyncJob(researcherIds?: string[]): SyncJob {
     const runningJob = this.findRunningJob();
@@ -113,9 +84,6 @@ export class PlatformSyncService {
     return job;
   }
 
-  /**
-   * Devuelve el estado actual de un job (para que el frontend haga polling).
-   */
   getJob(jobId: string): SyncJob {
     const job = this.jobs.get(jobId);
     if (!job) {

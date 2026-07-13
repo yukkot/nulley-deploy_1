@@ -5,7 +5,6 @@ export const metadata = {
   title: 'Upload Excel | Nulley',
 };
 
-// En esta seccion es donde mandaremos un excel al backend
 export default function UploadExcelPage() {
   return (
     <section className="page-stack">

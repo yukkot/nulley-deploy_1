@@ -15,10 +15,6 @@ export class StatisticsService {
     private readonly researcherRepository: Repository<Researcher>,
   ) {}
 
-  /**
-   * CTE reutilizable que deduplica publicaciones por prioridad de fuente.
-   * Una fila por paper (mayor prioridad: WOS > SCOPUS > ORCID, desempate por citas).
-   */
   private static readonly DEDUPED_CTE = `
     WITH ranked AS (
       SELECT pd.*,

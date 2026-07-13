@@ -11,17 +11,11 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  /**
-   * Valida usuario/contraseña contra las variables de entorno.
-   * ADMIN_USER: nombre de usuario en texto plano.
-   * ADMIN_PASSWORD_HASH: hash bcrypt de la contraseña (NUNCA la contraseña en texto).
-   */
   async login(dto: LoginDto): Promise<{ accessToken: string }> {
     const adminUser = this.configService.get<string>('ADMIN_USER');
     const adminHash = this.configService.get<string>('ADMIN_PASSWORD_HASH');
 
     if (!adminUser || !adminHash) {
-      // Mal configurado en el servidor: no revelar detalles al cliente.
       throw new UnauthorizedException('Authentication is not configured');
     }
 

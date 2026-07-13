@@ -53,8 +53,6 @@ export default function EditResearcherAreaPage() {
       const area = areas.find((a) => a.id === selectedAreaId);
       setResearchers((prev) => prev.map((r) => (r.id === selectedId ? { ...r, area } : r)));
       setAssignMsg({ type: 'success', text: 'Academic unit assigned successfully.' });
-      // Invalida la caché del router para que "Our Academics", los perfiles y
-      // Publications muestren el área nueva sin borrar caché manualmente.
       router.refresh();
     } catch (err) {
       setAssignMsg({ type: 'error', text: err.message || 'Could not assign the academic unit.' });
@@ -87,7 +85,6 @@ export default function EditResearcherAreaPage() {
   async function handleDelete(id) {
     const area = areas.find((a) => a.id === id);
     if (!area) return;
-    // Confirmación simple para evitar borrados accidentales.
     if (!window.confirm(`Delete the academic unit "${area.name}"? Researchers assigned to it will be left without an acdemic unit.`)) {
       return;
     }
@@ -96,7 +93,6 @@ export default function EditResearcherAreaPage() {
     try {
       await fetchAPIStrict(`/areas/${id}`, { method: 'DELETE' });
       setAreas((prev) => prev.filter((a) => a.id !== id));
-      // Los investigadores que tenían esa área quedan sin área.
       setResearchers((prev) => prev.map((r) => (r.area?.id === id ? { ...r, area: null } : r)));
       setDeleteMsg({ type: 'success', text: `academic unit "${area.name}" deleted.` });
       router.refresh();

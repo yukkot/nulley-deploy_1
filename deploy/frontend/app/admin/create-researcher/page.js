@@ -4,7 +4,6 @@ export const metadata = {
   title: 'Crear Investigador | Admin',
 };
 
-// solo se crea pagina, y de aqui se llama al formulario
 export default function CreateResearcherPage() {
   return (
     <section className="page-stack">

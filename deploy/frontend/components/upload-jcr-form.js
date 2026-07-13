@@ -161,11 +161,11 @@ export default function UploadJcrForm() {
               gap: '1rem',
             }}
           >
-            <Metric label="Revistas en el archivo" value={result.totalInFile} />
-            <Metric label="Guardadas (con ISSN)" value={result.saved} color="#16a34a" />
-            <Metric label="Descartadas (sin ISSN)" value={result.withoutIssn} color="#92400e" />
+            <Metric label="Magazines in the archive" value={result.totalInFile} />
+            <Metric label="Archived (with ISSN)" value={result.saved} color="#16a34a" />
+            <Metric label="Discarded (without ISSN)" value={result.withoutIssn} color="#92400e" />
             <Metric
-              label="Publicaciones actualizadas"
+              label="Updated Publications"
               value={result.reapply?.updated ?? 0}
               color="#16a34a"
             />

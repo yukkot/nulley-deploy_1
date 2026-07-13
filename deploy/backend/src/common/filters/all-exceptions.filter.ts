@@ -8,14 +8,6 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 
-/**
- * Catches every exception thrown inside the request lifecycle and turns
- * it into a uniform JSON response. Without this filter, unhandled errors
- * leak the framework's default HTML response or stack traces.
- *
- * Registered globally in `main.ts`, so every controller is automatically
- * covered.
- */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);

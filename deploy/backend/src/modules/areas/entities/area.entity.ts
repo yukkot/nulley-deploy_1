@@ -4,8 +4,6 @@ import {
 } from 'typeorm';
 import { Researcher } from '../../researchers/entities/researcher.entity';
 
-// Área/escuela como tabla propia (reemplaza el enum fijo anterior).
-// Permite crear y eliminar áreas desde el panel de administración.
 @Entity({ name: 'areas' })
 @Unique(['name'])
 export class Area {

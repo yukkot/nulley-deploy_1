@@ -16,14 +16,6 @@ export interface SjrEntry {
 /**
  * Loads the Scimago Journal Rank CSV into memory at boot and exposes an
  * O(1) lookup by ISSN.
- *
- * Scimago publishes the CSV with European conventions (semicolon as
- * column separator, comma as decimal separator, fields wrapped in
- * double quotes). Some editions ship with a handful of rows that have
- * malformed quotes — `csv-parse` aborts the whole file on the first
- * such row by default. We configure it to **skip and log** offending
- * rows instead, so the resolver still loads ~32k valid entries even
- * if 1-2 are corrupt.
  */
 @Injectable()
 export class SjrResolverService implements OnModuleInit {

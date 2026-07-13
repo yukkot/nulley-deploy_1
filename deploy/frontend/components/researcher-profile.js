@@ -16,7 +16,7 @@ const PLATFORM_LABELS = {
   ORCID: 'View on ORCID →',
 };
 const PAGE_SIZE_OPTIONS = [10, 20, 30];
-const ALL_YEARS = '__all__'; // sentinel value for "show every publication, not just one year"
+const ALL_YEARS = '__all__'; 
 
 const QUARTILE_COLORS = {
   Q1: { bg: 'rgba(34,197,94,0.15)', text: '#16a34a', border: 'rgba(34,197,94,0.4)' },

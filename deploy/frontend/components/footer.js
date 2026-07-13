@@ -1,5 +1,3 @@
-// Pie de página con los créditos de quienes desarrollaron el proyecto.
-// Vive dentro del <footer> vacío que ya existía en app/layout.js.
 
 const DEVELOPERS = [
   {
@@ -10,7 +8,7 @@ const DEVELOPERS = [
   {
     name: 'Branco Ábalos',
     github: 'https://github.com/yukkot',
-    linkedin: 'linkedin.com/in/branco-abalos/',
+    linkedin: 'https://www.linkedin.com/in/branco-abalos/',
   },
   {
     name: 'Claudio Palta',

@@ -10,10 +10,7 @@ export interface ResearcherYearlySeries {
   points: YearlyPublicationPoint[];
 }
 
-/**
- * Result of the "what if X researcher wasn't there" analysis.
- *
-*/
+
 
 export interface CounterfactualImpact {
   researcherId: string;

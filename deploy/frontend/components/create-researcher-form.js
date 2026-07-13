@@ -5,7 +5,6 @@ import { useCreateResearcher, useCreateResearcherProfile } from '@/lib/use-resea
 import { usePlatforms } from '@/lib/use-platforms';
 import PlatformSelect from './platform-select';
 
-// Formulario de dos pasos: primero crea el investigador y luego su perfil opcional.
 export default function CreateResearcherForm() {
   const { create: createResearcher, loading: creatingResearcher, error: errorCreate } = useCreateResearcher();
   const { create: createProfile, loading: creatingProfile, error: errorProfile } = useCreateResearcherProfile();
@@ -23,7 +22,6 @@ export default function CreateResearcherForm() {
 
   const [step, setStep] = useState('create'); // 'create' | 'profile'
 
-  // Se ejecuta al enviar el primer formulario.
   const handleCreateResearcher = async (e) => {
     e.preventDefault();
     if (!firstName.trim() || !lastName.trim()) {
@@ -42,7 +40,6 @@ export default function CreateResearcherForm() {
     }
   };
 
-  // Se ejecuta al enviar el segundo formulario con la plataforma elegida.
   const handleCreateProfile = async (e) => {
     e.preventDefault();
     if (!platformId || !externalId.trim()) {

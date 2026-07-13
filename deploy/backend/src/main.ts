@@ -12,8 +12,6 @@ async function bootstrap() {
   app.use(helmet());
 
   // CORS restringido: solo el frontend autorizado puede llamar a la API.
-  // En producción, FRONTEND_URL debe ser el dominio real del portal.
-  // Acepta una lista separada por comas si necesitas varios orígenes.
   const frontendUrls = (process.env.FRONTEND_URL || 'http://localhost:6000')
     .split(',')
     .map((u) => u.trim())
@@ -25,11 +23,7 @@ async function bootstrap() {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });
 
-  // Prefijo global de rutas: necesario cuando el backend se sirve bajo una
-  // subruta detrás de un reverse proxy (ej. "publicaciones/api" para que
-  // https://dominio/publicaciones/api/... llegue a los controllers tal cual,
-  // sin que el proxy reescriba el path). Se excluye "health" porque el
-  // healthcheck del propio contenedor lo llama sin pasar por el proxy.
+
   const globalPrefix = process.env.API_GLOBAL_PREFIX;
   if (globalPrefix) {
     app.setGlobalPrefix(globalPrefix, {

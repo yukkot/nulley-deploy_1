@@ -18,9 +18,7 @@ export class WosFetcherController {
 
   /**
    * POST /wos-fetcher/sync
-   * → syncs every WOS profile registered in the database.
-   * Requiere sesión de administrador: consume la API externa de WOS y
-   * escribe en la base de datos, así que no puede quedar abierto.
+   * syncs every WOS profile registered in the database.
    */
   @Post('sync')
   @UseGuards(JwtAuthGuard)
@@ -30,8 +28,8 @@ export class WosFetcherController {
 
   /**
    * POST /wos-fetcher/sync/:profileId
-   * → syncs a single profile by its internal UUID. Useful for ad-hoc
-   *   refreshes after editing a researcher.
+   * syncs a single profile by its internal UUID. Useful for ad-hoc
+   * refreshes after editing a researcher.
    */
   @Post('sync/:profileId')
   @UseGuards(JwtAuthGuard)

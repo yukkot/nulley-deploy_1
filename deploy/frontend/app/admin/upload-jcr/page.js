@@ -5,7 +5,6 @@ export const metadata = {
   title: 'Upload JCR | Nulley',
 };
 
-// Sección admin para subir el listado anual de factores de impacto del JCR.
 export default function UploadJcrPage() {
   return (
     <section className="page-stack">

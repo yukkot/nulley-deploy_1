@@ -2,19 +2,15 @@
 
 import SimpleChart from '@/components/simple-chart';
 
-// Variante de gráfico que agrupa publicaciones por plataforma para un investigador.
-// Se mantiene documentada como componente reutilizable de análisis.
 export default function ResearcherPlatformsChart({ researcher, researcherName }) {
   if (!researcher || !researcher.platforms) {
     return <p style={{ color: 'var(--muted)' }}>There is no data by platform for this researcher</p>;
   }
 
-  // Extraemos la lista de plataformas y preparamos la estructura del gráfico.
   const platforms = researcher.platforms;
   const datasets = [];
   const allYears = new Set();
 
-  // Recolectar todos los años de todas las plataformas.
   platforms.forEach((platform) => {
     platform.data?.forEach((point) => {
       allYears.add(point.year);
@@ -23,7 +19,6 @@ export default function ResearcherPlatformsChart({ researcher, researcherName })
 
   const sortedYears = Array.from(allYears).sort((a, b) => a - b);
 
-  // Cada plataforma se convierte en una línea independiente.
   platforms.forEach((platform, index) => {
     const counts = sortedYears.map((year) => {
       const point = platform.data?.find((p) => p.year === year);
@@ -31,14 +26,14 @@ export default function ResearcherPlatformsChart({ researcher, researcherName })
     });
 
     const colors = [
-      '#3b82f6', // Blue
-      '#ef4444', // Red
-      '#10b981', // Green
-      '#f59e0b', // Amber
-      '#8b5cf6', // Purple
-      '#ec4899', // Pink
-      '#14b8a6', // Teal
-      '#f97316', // Orange
+      '#3b82f6', 
+      '#ef4444', 
+      '#10b981', 
+      '#f59e0b', 
+      '#8b5cf6', 
+      '#ec4899', 
+      '#14b8a6', 
+      '#f97316', 
     ];
 
     const platformName = platform.name || platform.platform || `Platform ${index + 1}`;
@@ -54,12 +49,10 @@ export default function ResearcherPlatformsChart({ researcher, researcherName })
     });
   });
 
-  // Sin datos en el eje temporal o sin datasets, no se intenta renderizar.
   if (sortedYears.length === 0 || datasets.length === 0) {
     return <p style={{ color: 'var(--muted)' }}>No platform data is available</p>;
   }
 
-  // El gráfico queda completamente parametrizado para reutilizarlo en otras vistas.
   return (
     <SimpleChart
       type="line"

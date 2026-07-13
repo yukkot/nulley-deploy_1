@@ -147,7 +147,7 @@ export default function YearlyPerResearcherChart() {
     setYearPubsRaw([]);
   }, [selectedResearcherIndex]);
 
-  if (loading) return <p>📊 Loading per-researcher statistics...</p>;
+  if (loading) return <p>Loading per-researcher statistics...</p>;
   if (error) return <p style={{ color: '#dc2626' }}>❌ Error: {error}</p>;
   if (!data || data.length === 0) return <p>No data available</p>;
 
@@ -202,7 +202,7 @@ export default function YearlyPerResearcherChart() {
 
       {!hasData ? (
         <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
-          ⚠️ No publication data for {researcherName}
+          No publication data for {researcherName}
         </p>
       ) : (
         <>

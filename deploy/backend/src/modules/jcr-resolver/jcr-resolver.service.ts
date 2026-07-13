@@ -14,9 +14,6 @@ export interface JcrEntry {
 
 /**
  * Resuelve el factor de impacto y cuartil JCR (Web of Science) por ISSN.
- *
- * Patrón gemelo de SjrResolverService, pero la fuente es la tabla
- * `journal_impact` (poblada vía upload manual del JSON anual), no un CSV.
  * Cachea todo en memoria al arrancar para lookup O(1), y se refresca
  * automáticamente cada vez que se sube un JCR nuevo (reload()).
  */
@@ -35,7 +32,6 @@ export class JcrResolverService implements OnModuleInit {
     await this.reload();
   }
 
-  /** Recarga el índice en memoria desde la base. Llamar tras un upload. */
   async reload(): Promise<void> {
     this.issnIndex.clear();
     const rows = await this.journalImpactRepository.find();

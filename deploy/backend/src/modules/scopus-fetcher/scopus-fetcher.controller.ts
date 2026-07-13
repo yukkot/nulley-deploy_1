@@ -2,10 +2,7 @@ import { Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/
 import { ScopusFetcherService } from './scopus-fetcher.service';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 
-/**
- * HTTP entry-point for triggering Scopus syncs. Mirrors `wos-fetcher`
- * so the frontend can render both with the same UI components.
- */
+
 @Controller('scopus-fetcher')
 export class ScopusFetcherController {
   constructor(private readonly scopusFetcherService: ScopusFetcherService) {}
@@ -22,9 +19,7 @@ export class ScopusFetcherController {
 
   /**
    * POST /scopus-fetcher/sync
-   * → syncs every Scopus profile registered in the database.
-   * Requiere sesión de administrador: consume la API externa de Scopus y
-   * escribe en la base de datos, así que no puede quedar abierto.
+   * syncs every Scopus profile registered in the database.
    */
   @Post('sync')
   @UseGuards(JwtAuthGuard)
@@ -34,7 +29,7 @@ export class ScopusFetcherController {
 
   /**
    * POST /scopus-fetcher/sync/:profileId
-   * → syncs a single profile by its internal UUID. Useful for ad-hoc
+   * syncs a single profile by its internal UUID. Useful for ad-hoc
    */
   @Post('sync/:profileId')
   @UseGuards(JwtAuthGuard)

@@ -29,7 +29,6 @@ export default function PublicationsPage({ publications, isMock }) {
 
   const panelRef = useRef(null);
 
-  // Cerrar el panel al hacer click fuera
   useEffect(() => {
     function handleClickOutside(e) {
       if (panelRef.current && !panelRef.current.contains(e.target)) {
