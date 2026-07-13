@@ -31,19 +31,19 @@ function PlatformResultCard({ label, outcome }) {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
           <div>
-            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Perfiles</p>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Profiles</p>
             <p style={{ margin: 0, fontSize: '1.2rem', fontWeight: 'bold', color: '#166534' }}>
               {outcome.profilesProcessed ?? 0}
             </p>
           </div>
           <div>
-            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Obtenidas</p>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Obtained</p>
             <p style={{ margin: 0, fontSize: '1.2rem', fontWeight: 'bold', color: '#166534' }}>
               {outcome.fetched ?? 0}
             </p>
           </div>
           <div>
-            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Guardadas</p>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Saved</p>
             <p style={{ margin: 0, fontSize: '1.2rem', fontWeight: 'bold', color: '#166534' }}>
               {outcome.stored ?? 0}
             </p>
