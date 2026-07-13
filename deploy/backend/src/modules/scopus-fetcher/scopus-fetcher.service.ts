@@ -17,7 +17,9 @@ export interface ScopusSyncResult {
   errors: string[];
 }
 
-
+/**
+ * Client for the Scopus Search API + offline reprocessor.
+ */
 @Injectable()
 export class ScopusFetcherService {
   private readonly logger = new Logger(ScopusFetcherService.name);
@@ -37,16 +39,26 @@ export class ScopusFetcherService {
     private readonly profileRepository: Repository<ResearcherProfile>,
   ) {}
 
-  async syncAllProfiles(): Promise<ScopusSyncResult[]> {
+  /**
+   * Sincroniza todos los perfiles Scopus, o solo los de un subconjunto de
+   * investigadores si se pasa `researcherIds` (usado por el sync selectivo
+   * desde el panel de admin — permite elegir a 1 o más en vez de todos).
+   */
+  async syncAllProfiles(researcherIds?: string[]): Promise<ScopusSyncResult[]> {
     this.ensureApiKey();
-    const profiles = await this.profileRepository
+    const query = this.profileRepository
       .createQueryBuilder('profile')
       .innerJoinAndSelect('profile.platform', 'platform')
       .innerJoinAndSelect('profile.researcher', 'researcher')
       .where('platform.code = :code', {
         code: ScopusFetcherService.PLATFORM_CODE,
-      })
-      .getMany();
+      });
+
+    if (researcherIds && researcherIds.length > 0) {
+      query.andWhere('researcher.id IN (:...researcherIds)', { researcherIds });
+    }
+
+    const profiles = await query.getMany();
 
     const results: ScopusSyncResult[] = [];
     for (const profile of profiles) {
@@ -91,6 +103,10 @@ export class ScopusFetcherService {
     };
   }
 
+  /**
+   * Used by `POST /publication-details/rebuild-from-snapshots` to
+   * repopulate the relational tables after the co-authorship refactor
+   */
   async reprocessAllSnapshots(): Promise<{
     snapshotsProcessed: number;
     publicationsUpserted: number;
@@ -236,11 +252,22 @@ export class ScopusFetcherService {
     return out;
   }
 
+  /**
+   * Determina la posición del académico UCN dentro de la lista completa de
+   * autores del paper, comparando el AU-ID (externalId del perfil) contra
+   * el campo `authid` de cada autor en el arreglo `author` que devuelve
+   * Scopus (pedido explícitamente vía el parámetro `field` de la consulta).
+   * Devuelve null si el arreglo no viene, o si no se encuentra una
+   * coincidencia exacta de authid (puede pasar si Scopus indexó ese
+   * autor bajo un AU-ID ligeramente distinto en este paper puntual).
+   */
   private findAuthorPosition(entry: any, profileExternalId: string): number | null {
     const authors: any[] = Array.isArray(entry?.author) ? entry.author : [];
     if (authors.length === 0 || !profileExternalId) return null;
     const idx = authors.findIndex((a) => String(a?.authid) === String(profileExternalId));
     if (idx === -1) return null;
+    // @seq de Scopus ya viene 1-indexado (coincide con "1 = primer autor"),
+    // pero por si acaso normalizamos también a partir del índice del arreglo.
     const seq = Number(authors[idx]?.['@seq']);
     return Number.isFinite(seq) && seq > 0 ? seq : idx + 1;
   }
@@ -255,6 +282,7 @@ export class ScopusFetcherService {
       journal: entry?.['prism:publicationName'] ?? null,
       issn: entry?.['prism:issn'] ?? entry?.['prism:eIssn'] ?? null,
       year,
+      // coverDate viene como 'YYYY-MM-DD'; lo guardamos solo si tiene ese formato.
       publishedDate:
         typeof coverDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(coverDate)
           ? coverDate
@@ -265,7 +293,19 @@ export class ScopusFetcherService {
       externalPublicationId: entry?.eid ?? '',
       profileId,
       authorPosition: this.findAuthorPosition(entry, profileExternalId),
+      // Scopus ya reporta esto directo en `subtypeDescription` — valores
+      // típicos: "Article", "Conference Paper", "Review", "Article in
+      // Press", etc. Guardamos el texto tal cual solo cuando indica un
+      // estado "en curso" (in press); para el resto dejamos null (se
+      // asume publicación final, sin necesidad de guardar "Article",
+      // "Review", etc. como si fueran un estado especial).
+      documentStatus: this.isInPress(entry?.subtypeDescription) ? 'Article in Press' : null,
     };
+  }
+
+  private isInPress(subtypeDescription: unknown): boolean {
+    return typeof subtypeDescription === 'string' &&
+      subtypeDescription.toLowerCase().includes('press');
   }
 
   private normalizeForPreview(entry: any, scopusAuthorId: string = '') {
@@ -279,6 +319,7 @@ export class ScopusFetcherService {
       citedByCount: Number(entry?.['citedby-count'] ?? 0),
       eid: entry?.eid ?? '',
       authorPosition: this.findAuthorPosition(entry, scopusAuthorId),
+      documentStatus: this.isInPress(entry?.subtypeDescription) ? 'Article in Press' : null,
     };
   }
 

@@ -35,14 +35,24 @@ export class WosFetcherService {
     private readonly profileRepository: Repository<ResearcherProfile>,
   ) {}
 
-  async syncAllProfiles(): Promise<WosSyncResult[]> {
+  /**
+   * Sincroniza todos los perfiles WOS, o solo los de un subconjunto de
+   * investigadores si se pasa `researcherIds` (usado por el sync selectivo
+   * desde el panel de admin — permite elegir a 1 o más en vez de todos).
+   */
+  async syncAllProfiles(researcherIds?: string[]): Promise<WosSyncResult[]> {
     this.ensureApiKey();
-    const profiles = await this.profileRepository
+    const query = this.profileRepository
       .createQueryBuilder('profile')
       .innerJoinAndSelect('profile.platform', 'platform')
       .innerJoinAndSelect('profile.researcher', 'researcher')
-      .where('platform.code = :code', { code: WosFetcherService.PLATFORM_CODE })
-      .getMany();
+      .where('platform.code = :code', { code: WosFetcherService.PLATFORM_CODE });
+
+    if (researcherIds && researcherIds.length > 0) {
+      query.andWhere('researcher.id IN (:...researcherIds)', { researcherIds });
+    }
+
+    const profiles = await query.getMany();
 
     const results: WosSyncResult[] = [];
     for (const profile of profiles) {

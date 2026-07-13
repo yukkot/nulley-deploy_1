@@ -70,7 +70,18 @@ export class PlatformSyncService {
    * hace doble clic en el botón, o si dos administradores lo disparan
    * casi al mismo tiempo).
    */
-  startSyncJob(): SyncJob {
+  /**
+   * Crea un nuevo job de sincronización y lo arranca en background.
+   * `researcherIds` (opcional): si se pasa, sincroniza SOLO esos
+   * investigadores en vez de todos — usado por el botón "Sync selected
+   * researchers" del panel de admin.
+   *
+   * Si ya hay un job corriendo, devuelve ese mismo job en vez de arrancar
+   * uno nuevo (evita duplicar llamadas a las APIs externas si alguien
+   * hace doble clic en el botón, o si dos administradores lo disparan
+   * casi al mismo tiempo).
+   */
+  startSyncJob(researcherIds?: string[]): SyncJob {
     const runningJob = this.findRunningJob();
     if (runningJob) {
       this.logger.log(`Sync already running (job ${runningJob.id}); reusing it`);
@@ -89,11 +100,15 @@ export class PlatformSyncService {
     this.jobs.set(job.id, job);
     this.pruneOldJobs();
 
-    this.logger.log(`Starting sync job ${job.id}`);
+    this.logger.log(
+      researcherIds && researcherIds.length > 0
+        ? `Starting sync job ${job.id} for ${researcherIds.length} selected researcher(s)`
+        : `Starting sync job ${job.id}`,
+    );
 
     // Fire-and-forget: no bloquea la respuesta HTTP del controller.
     // Cualquier error queda capturado dentro de runJob y guardado en el job.
-    void this.runJob(job.id);
+    void this.runJob(job.id, researcherIds);
 
     return job;
   }
@@ -113,12 +128,12 @@ export class PlatformSyncService {
     return [...this.jobs.values()].find((j) => j.status === 'running');
   }
 
-  private async runJob(jobId: string): Promise<void> {
+  private async runJob(jobId: string, researcherIds?: string[]): Promise<void> {
     const job = this.jobs.get(jobId);
     if (!job) return;
 
     try {
-      job.result = await this.syncAll();
+      job.result = await this.syncAll(researcherIds);
       job.status = 'completed';
       this.logger.log(`Sync job ${jobId} completed`);
     } catch (err) {
@@ -143,11 +158,18 @@ export class PlatformSyncService {
     }
   }
 
-  private async syncAll(): Promise<PlatformSyncSummary> {
+  private async syncAll(researcherIds?: string[]): Promise<PlatformSyncSummary> {
     const startedAt = new Date();
-    this.logger.log('Starting combined WOS + Scopus synchronization');
+    this.logger.log(
+      researcherIds && researcherIds.length > 0
+        ? `Starting combined WOS + Scopus synchronization (${researcherIds.length} selected researcher(s))`
+        : 'Starting combined WOS + Scopus synchronization',
+    );
 
-    const [wos, scopus] = await Promise.all([this.runWos(), this.runScopus()]);
+    const [wos, scopus] = await Promise.all([
+      this.runWos(researcherIds),
+      this.runScopus(researcherIds),
+    ]);
 
     const finishedAt = new Date();
 
@@ -165,9 +187,9 @@ export class PlatformSyncService {
     };
   }
 
-  private async runWos(): Promise<PlatformSyncOutcome<WosSyncResult>> {
+  private async runWos(researcherIds?: string[]): Promise<PlatformSyncOutcome<WosSyncResult>> {
     try {
-      const results = await this.wosFetcherService.syncAllProfiles();
+      const results = await this.wosFetcherService.syncAllProfiles(researcherIds);
       return this.summarize(results);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error while syncing WOS';
@@ -184,9 +206,9 @@ export class PlatformSyncService {
     }
   }
 
-  private async runScopus(): Promise<PlatformSyncOutcome<ScopusSyncResult>> {
+  private async runScopus(researcherIds?: string[]): Promise<PlatformSyncOutcome<ScopusSyncResult>> {
     try {
-      const results = await this.scopusFetcherService.syncAllProfiles();
+      const results = await this.scopusFetcherService.syncAllProfiles(researcherIds);
       return this.summarize(results);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error while syncing Scopus';

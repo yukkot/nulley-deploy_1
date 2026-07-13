@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { fetchAPIStrict } from '@/lib/fetch-api';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { fetchAPI, fetchAPIStrict } from '@/lib/fetch-api';
 
 const POLL_INTERVAL_MS = 3000;
 
-// Tarjeta de resultado para una plataforma (WOS o Scopus) dentro del resumen.
 function PlatformResultCard({ label, outcome }) {
   if (!outcome) return null;
 
@@ -37,13 +36,13 @@ function PlatformResultCard({ label, outcome }) {
             </p>
           </div>
           <div>
-            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Obtained</p>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Fetched</p>
             <p style={{ margin: 0, fontSize: '1.2rem', fontWeight: 'bold', color: '#166534' }}>
               {outcome.fetched ?? 0}
             </p>
           </div>
           <div>
-            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Saved</p>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: '#666' }}>Stored</p>
             <p style={{ margin: 0, fontSize: '1.2rem', fontWeight: 'bold', color: '#166534' }}>
               {outcome.stored ?? 0}
             </p>
@@ -54,13 +53,13 @@ function PlatformResultCard({ label, outcome }) {
       {!isError && Array.isArray(outcome.errors) && outcome.errors.length > 0 && (
         <div style={{ marginTop: '0.75rem' }}>
           <p style={{ margin: '0 0 0.3rem 0', fontSize: '0.82rem', color: '#666' }}>
-            ⚠️ {outcome.errors.length} advertencia(s):
+            ⚠️ {outcome.errors.length} warning(s):
           </p>
           <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.82rem', color: '#991b1b' }}>
             {outcome.errors.slice(0, 5).map((msg, idx) => (
               <li key={idx}>{msg}</li>
             ))}
-            {outcome.errors.length > 5 && <li>… y {outcome.errors.length - 5} más.</li>}
+            {outcome.errors.length > 5 && <li>… and {outcome.errors.length - 5} more.</li>}
           </ul>
         </div>
       )}
@@ -68,23 +67,32 @@ function PlatformResultCard({ label, outcome }) {
   );
 }
 
-// Panel con el botón que dispara la sincronización asíncrona.
-//
-// Flujo:
-//  1. POST /platform-sync/sync-all → el backend responde de inmediato (202)
-//     con { id, status: 'running' } y sigue trabajando en segundo plano.
-//  2. Cada POLL_INTERVAL_MS hacemos GET /platform-sync/sync-all/:id hasta
-//     que el status sea 'completed' o 'failed'.
-//
-// Esto evita depender de una única petición HTTP larga (que podría cortarse
-// por un timeout de proxy/load balancer) y deja el camino listo para que en
-// el futuro el backend use una cola real (BullMQ/Redis) sin cambiar el
-// contrato que consume este componente.
 export default function SyncPlatformsPanel() {
-  const [job, setJob] = useState(null); // { id, status, result, error, ... }
+  const [job, setJob] = useState(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState(null);
   const pollRef = useRef(null);
+
+  const [researchers, setResearchers] = useState([]);
+  const [loadingResearchers, setLoadingResearchers] = useState(true);
+  const [selectedIds, setSelectedIds] = useState(new Set());
+
+  const loadResearchers = useCallback(async () => {
+    const rs = await fetchAPI('/researchers');
+    setResearchers(Array.isArray(rs) ? rs : []);
+    setLoadingResearchers(false);
+  }, []);
+
+  useEffect(() => { loadResearchers(); }, [loadResearchers]);
+
+  function toggleResearcher(id) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   const stopPolling = () => {
     if (pollRef.current) {
@@ -93,7 +101,7 @@ export default function SyncPlatformsPanel() {
     }
   };
 
-  useEffect(() => stopPolling, []); // limpiar el intervalo al desmontar
+  useEffect(() => stopPolling, []);
 
   const pollJob = (jobId) => {
     stopPolling();
@@ -105,19 +113,22 @@ export default function SyncPlatformsPanel() {
           stopPolling();
         }
       } catch (err) {
-        // Si el polling falla (ej. token expirado), detenemos y mostramos el error.
         setStartError(err instanceof Error ? err.message : 'Error checking status.');
         stopPolling();
       }
     }, POLL_INTERVAL_MS);
   };
 
-  const handleSync = async () => {
+  const handleSync = async (researcherIds) => {
     setStarting(true);
     setStartError(null);
 
     try {
-      const newJob = await fetchAPIStrict('/platform-sync/sync-all', { method: 'POST' });
+      const body = researcherIds && researcherIds.length > 0 ? { researcherIds } : {};
+      const newJob = await fetchAPIStrict('/platform-sync/sync-all', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
       setJob(newJob);
       if (newJob.status === 'running') {
         pollJob(newJob.id);
@@ -130,6 +141,7 @@ export default function SyncPlatformsPanel() {
   };
 
   const isRunning = starting || job?.status === 'running';
+  const selectedCount = selectedIds.size;
 
   return (
     <div className="form-container">
@@ -143,7 +155,7 @@ export default function SyncPlatformsPanel() {
 
       <button
         type="button"
-        onClick={handleSync}
+        onClick={() => handleSync()}
         disabled={isRunning}
         className="btn-ucn"
         style={{ opacity: isRunning ? 0.7 : 1, cursor: isRunning ? 'not-allowed' : 'pointer' }}
@@ -157,6 +169,61 @@ export default function SyncPlatformsPanel() {
           continue using the rest of the dashboard in the meantime.
         </p>
       )}
+
+      {/* ---- Sync selected researchers only ---- */}
+      <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border)' }}>
+        <h3 style={{ margin: '0 0 0.4rem', fontSize: '1rem' }}>Sync selected researchers only</h3>
+        <p style={{ margin: '0 0 1rem', color: 'var(--muted)', fontSize: '0.88rem' }}>
+          Pick one or more researchers below to sync only them, instead of everyone.
+          Useful when you only need to refresh a specific profile (for example, right
+          after adding a new WOS/Scopus ID).
+        </p>
+
+        <div
+          style={{
+            maxHeight: '260px', overflowY: 'auto', border: '1px solid var(--border)',
+            borderRadius: '8px', padding: '0.5rem',
+          }}
+        >
+          {loadingResearchers ? (
+            <p style={{ margin: '0.5rem', color: 'var(--muted)', fontSize: '0.88rem' }}>Loading researchers...</p>
+          ) : researchers.length === 0 ? (
+            <p style={{ margin: '0.5rem', color: 'var(--muted)', fontSize: '0.88rem' }}>No researchers found.</p>
+          ) : (
+            researchers.map((r) => (
+              <label
+                key={r.id}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '0.6rem',
+                  padding: '0.45rem 0.6rem', borderRadius: '6px', cursor: 'pointer',
+                  fontSize: '0.9rem', color: 'var(--text)',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(r.id)}
+                  onChange={() => toggleResearcher(r.id)}
+                />
+                {r.firstName} {r.lastName}
+              </label>
+            ))
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => handleSync([...selectedIds])}
+          disabled={isRunning || selectedCount === 0}
+          className="btn-ucn"
+          style={{
+            marginTop: '0.9rem',
+            opacity: (isRunning || selectedCount === 0) ? 0.5 : 1,
+            cursor: (isRunning || selectedCount === 0) ? 'not-allowed' : 'pointer',
+          }}
+        >
+          {isRunning ? 'Synchronizing…' : `Sync selected (${selectedCount})`}
+        </button>
+      </div>
 
       {startError && (
         <div
@@ -184,14 +251,14 @@ export default function SyncPlatformsPanel() {
             color: '#991b1b',
           }}
         >
-          <p style={{ margin: 0 }}>Failed job: {job.error || 'Unknow error.'}</p>
+          <p style={{ margin: 0 }}>❌ failed job: {job.error || 'Unknown error.'}</p>
         </div>
       )}
 
       {job?.status === 'completed' && job.result && (
         <div style={{ marginTop: '1.25rem' }}>
           <p style={{ marginBottom: '0.75rem', fontSize: '0.85rem', color: 'var(--muted)' }}>
-            Done {(job.result.durationMs / 1000).toFixed(1)} s.
+            ✅ Done {(job.result.durationMs / 1000).toFixed(1)} s.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
             <PlatformResultCard label="Web of Science" outcome={job.result.wos} />

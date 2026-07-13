@@ -1,6 +1,7 @@
-import { Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import { PlatformSyncService } from './platform-sync.service';
+import { SyncSelectedDto } from './dto/sync-selected.dto';
 
 /**
  * Endpoints para el botón de "Sincronizar WOS y Scopus" en el panel de
@@ -24,12 +25,16 @@ export class PlatformSyncController {
    *   Responde 202 (Accepted) de inmediato con { id, status: 'running', ... }.
    *   Si ya hay un job corriendo, devuelve ese mismo job en vez de duplicarlo.
    *   Requiere sesión de administrador (JwtAuthGuard).
+   *
+   *   Body opcional: { researcherIds: string[] }. Si se manda, la
+   *   sincronización se limita solo a esos investigadores (botón "Sync
+   *   selected researchers" del panel de admin) en vez de todos.
    */
   @Post('sync-all')
   @UseGuards(JwtAuthGuard)
   @HttpCode(202)
-  startSync() {
-    return this.platformSyncService.startSyncJob();
+  startSync(@Body() dto: SyncSelectedDto) {
+    return this.platformSyncService.startSyncJob(dto?.researcherIds);
   }
 
   /**
