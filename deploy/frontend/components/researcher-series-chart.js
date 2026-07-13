@@ -11,9 +11,9 @@ export default function ResearcherSeriesChart() {
   const { series, loading, error } = useResearcherSeries();
 
   // Estados de corte: el render se detiene hasta tener datos válidos.
-  if (loading) return <p>Cargando series por plataforma...</p>;
+  if (loading) return <p>Loading data by platform...</p>;
   if (error) return <p style={{ color: '#dc2626' }}>Error: {error}</p>;
-  if (!series || series.length === 0) return <p>No hay datos disponibles</p>;
+  if (!series || series.length === 0) return <p>No data is available</p>;
 
   // Recolectamos todos los años presentes en cualquiera de las plataformas.
   const allYears = new Set();
