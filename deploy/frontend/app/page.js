@@ -7,9 +7,9 @@ export const metadata = { title: 'Publications | Nulley' };
 const TONES = ['indigo', 'sky', 'rose', 'emerald', 'violet', 'amber'];
 
 const PLATFORM_LABELS = {
-  WOS:    'Ver en Web of Science →',
-  SCOPUS: 'Ver en Scopus →',
-  ORCID:  'Ver en ORCID →',
+  WOS:    'View on Web of Science →',
+  SCOPUS: 'View on Scopus →',
+  ORCID:  'View on ORCID →',
 };
 
 function getPlatformUrl(pub) {
@@ -31,15 +31,6 @@ function getPlatformUrl(pub) {
 }
 
 function mapPublicationToCard(pub, index) {
-  // OJO: antes solo se miraba authorships[0] para decidir el "owner", lo
-  // que dejaba fuera a los investigadores que aparecen como coautores
-  // (no como primer autor) en una publicación. Eso causaba que el feed
-  // principal mostrara menos publicaciones por investigador que su
-  // conteo real (visible en /nuestros-academicos, que sí recorre todos
-  // los authorships). Ahora:
-  //   - `owner`   -> primer autor conocido, solo para mostrar en la tarjeta.
-  //   - `owners`  -> TODOS los investigadores autores, usado para filtrar
-  //                  y así igualar el conteo con la página de académicos.
   const authorResearchers = (pub.authorships || [])
     .map((a) => a.profile?.researcher)
     .filter(Boolean);
@@ -71,18 +62,18 @@ function mapPublicationToCard(pub, index) {
 
   return {
     title: pub.title || 'Untitled publication',
-    owner,                        // <-- para mostrar en la tarjeta (primer autor)
-    owners,                       // <-- para filtrar (todos los autores)
-    area,                         // <-- nuevo: área para el filtro
+    owner,                 
+    owners,                  
+    area,                     
     publishedDate,
-    year,                         // <-- nuevo: año para el filtro
+    year,                        
     badge: platform,
-    platform,                     // <-- nuevo: plataforma para el filtro
+    platform,                    
     summary,
     stat: pub.citedByCount > 0 ? `${pub.citedByCount} cites` : '',
     tone: TONES[index % TONES.length],
     paperUrl: getPlatformUrl(pub),
-    paperLabel: PLATFORM_LABELS[platform] || 'Ver paper →',
+    paperLabel: PLATFORM_LABELS[platform] || 'View paper →',
     quartile: pub.quartile || null,
     jif: pub.jif || null,
   };
