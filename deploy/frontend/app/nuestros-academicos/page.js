@@ -56,39 +56,17 @@ function groupPublicationsByResearcher(allPublications) {
   return result;
 }
 
-/**
- * Construye el resumen "WOS/Scopus por año" (para el botón de exportación).
- * A diferencia de `groupPublicationsByResearcher`, aquí NO se deduplica
- * entre plataformas para las columnas WOS/SCOPUS: cada plataforma cuenta
- * sus propias publicaciones tal cual las reporta, año por año (una
- * publicación indexada en ambas cuenta en ambas). Devuelve datos ya
- * serializables (sin Map) para pasarlos a un client component.
- *
- * `groupedByResearcher` es el mismo Map<researcherId, pub[]> deduplicado que
- * ya usa "Our Academics" para mostrar el conteo real por investigador — se
- * reutiliza aquí para agregar la columna "Unique total (deduplicated)",
- * que sirve de referencia para comparar contra la suma bruta WOS+SCOPUS.
- */
 function buildPlatformYearSummary(researchers, allPublications, groupedByResearcher) {
   const yearsSet = new Set();
   // counts: researcherId -> platformCode -> year -> count
   const counts = new Map();
-  // specialCounts: researcherId -> platformCode -> year -> cuántas de esas
-  // están en Early Access (WOS) / Article in Press (Scopus). Mismo shape
-  // que `counts`, pero solo cuenta las que tienen `documentStatus` seteado.
+  
   const specialCounts = new Map();
 
   for (const pub of allPublications) {
     if (!pub.year) continue;
     for (const a of pub.authorships || []) {
       const rid = a.profile?.researcher?.id;
-      // OJO: `discoveredVia` (qué fetcher creó esta autoría) va PRIMERO.
-      // Es el mismo dato que usa el badge visible en toda la app
-      // (pub.sources[0].platform / authorships[0].discoveredVia). Si se
-      // prioriza `profile.platform.code` en su lugar, un perfil mal
-      // vinculado durante el sync (bug de matching, no de este reporte)
-      // puede hacer que una publicación marcada "WoS" en la tarjeta salga
-      // reportada como SCOPUS en el Excel, o viceversa.
       const platformCode = (a.discoveredVia || a.profile?.platform?.code || '').toUpperCase();
       if (!rid || !platformCode) continue;
 
@@ -149,19 +127,6 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
   return { years, rows };
 }
 
-/**
- * Construye el detalle fila-por-publicación separado por plataforma, para
- * el botón "Export publications by platform": una hoja con TODAS las
- * publicaciones de WOS (con su autor) y otra con TODAS las de Scopus.
- *
- * Igual que `buildPlatformYearSummary`, esto NO deduplica entre
- * plataformas ni entre coautores: cada authorship (publicación + perfil de
- * un investigador en una plataforma) genera su propia fila, tal como lo
- * reporta esa plataforma. Así, un paper firmado por 2 investigadores UCN e
- * indexado en ambas plataformas puede aparecer hasta 4 veces en total
- * (2 filas en la hoja WOS, 2 en la hoja SCOPUS) — una por cada combinación
- * autor+plataforma, igual que en el resumen WOS/Scopus por año.
- */
 function buildPlatformPublicationRows(allPublications) {
   const wosRows = [];
   const scopusRows = [];
@@ -169,9 +134,6 @@ function buildPlatformPublicationRows(allPublications) {
   for (const pub of allPublications) {
     for (const a of pub.authorships || []) {
       const researcher = a.profile?.researcher;
-      // Mismo criterio que en buildPlatformYearSummary: `discoveredVia`
-      // primero, para que coincida con el badge "WoS"/"Scopus" que se ve
-      // en las tarjetas de publicación en toda la app.
       const platformCode = (a.discoveredVia || a.profile?.platform?.code || '').toUpperCase();
       if (!researcher || !platformCode) continue;
 
@@ -186,10 +148,6 @@ function buildPlatformPublicationRows(allPublications) {
         'Citations': pub.citedByCount || 0,
         'Platform': platformCode,
         'DOI': pub.doi || '',
-        // 'Yes' si este académico es el autor #1 del paper, 'No' si es
-        // coautor en otra posición, 'Unknown' si WOS/Scopus no reportó el
-        // orden de autores para este paper puntual (o no se ha
-        // re-sincronizado desde que se empezó a capturar este dato).
         'First Author': a.authorPosition === 1 ? 'Yes' : (a.authorPosition ? 'No' : 'Unknown'),
       };
 
