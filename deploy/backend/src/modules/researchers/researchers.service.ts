@@ -5,6 +5,8 @@ import { Researcher } from './entities/researcher.entity';
 import { CreateResearcherDto } from './dto/create-researcher.dto';
 import { UpdateResearcherAreaDto } from './dto/update-researcher-area.dto';
 import { Area } from '../areas/entities/area.entity';
+import { PublicationDetail } from '../publication-details/entities/publication-detail.entity';
+import { PublicationAuthorship } from '../publication-details/entities/publication-authorship.entity';
 
 @Injectable()
 export class ResearchersService {
@@ -13,6 +15,10 @@ export class ResearchersService {
     private readonly researcherRepository: Repository<Researcher>,
     @InjectRepository(Area)
     private readonly areaRepository: Repository<Area>,
+    @InjectRepository(PublicationDetail)
+    private readonly publicationRepository: Repository<PublicationDetail>,
+    @InjectRepository(PublicationAuthorship)
+    private readonly authorshipRepository: Repository<PublicationAuthorship>,
   ) {}
 
   async create(dto: CreateResearcherDto): Promise<Researcher> {
@@ -49,10 +55,6 @@ export class ResearchersService {
       .getOne();
   }
 
-  /**
-   * Asigna un área (por su UUID) a un investigador. Valida que ambos existan.
-   * Admin-only (protegido en el controller con JwtAuthGuard).
-   */
   async updateArea(id: string, dto: UpdateResearcherAreaDto): Promise<Researcher> {
     const researcher = await this.researcherRepository.findOne({ where: { id } });
     if (!researcher) {
@@ -65,5 +67,43 @@ export class ResearchersService {
     researcher.area = area;
     researcher.areaId = area.id;
     return this.researcherRepository.save(researcher);
+  }
+
+  async remove(id: string): Promise<{ deleted: boolean; orphanedPublicationsRemoved: number }> {
+    const researcher = await this.researcherRepository.findOne({
+      where: { id },
+      relations: ['profiles'],
+    });
+    if (!researcher) {
+      throw new NotFoundException(`Researcher ${id} not found`);
+    }
+
+    const profileIds = (researcher.profiles || []).map((p) => p.id);
+
+    let affectedPublicationIds: string[] = [];
+    if (profileIds.length > 0) {
+      const authorships = await this.authorshipRepository.find({
+        where: profileIds.map((profileId) => ({ profile: { id: profileId } })),
+        relations: ['publication'],
+      });
+      affectedPublicationIds = Array.from(
+        new Set(authorships.map((a) => a.publication?.id).filter((v): v is string => !!v)),
+      );
+    }
+
+    await this.researcherRepository.remove(researcher);
+
+    let orphanedPublicationsRemoved = 0;
+    for (const pubId of affectedPublicationIds) {
+      const remaining = await this.authorshipRepository.count({
+        where: { publication: { id: pubId } },
+      });
+      if (remaining === 0) {
+        await this.publicationRepository.delete(pubId);
+        orphanedPublicationsRemoved += 1;
+      }
+    }
+
+    return { deleted: true, orphanedPublicationsRemoved };
   }
 }

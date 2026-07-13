@@ -57,6 +57,15 @@ function buildRows(academics) {
       const jifNum = parseFloat(p.jif);
       if (!Number.isNaN(jifNum)) { jifSum += jifNum; jifCount += 1; }
 
+      // Busca, dentro de las autorías de ESTE paper, la que corresponde al
+      // académico actual (un paper puede tener varios coautores UCN, cada
+      // uno con su propia posición) — igual criterio que en el gráfico
+      // "First author vs. co-author" del perfil personal.
+      const ownAuthorship = (p.authorships || []).find(
+        (auth) => auth.profile?.researcher?.id === a.id,
+      );
+      const pos = ownAuthorship?.authorPosition;
+
       pubRows.push({
         'Academic': a.fullName,
         'Title': p.title || '',
@@ -68,6 +77,7 @@ function buildRows(academics) {
         'Citations': p.citedByCount || 0,
         'Platform': platformOf(p),
         'DOI': p.doi || '',
+        'First Author': pos === 1 ? 'Yes' : (pos ? 'No' : 'Unknown'),
       });
     }
 
@@ -262,6 +272,7 @@ const PUB_COL_WIDTHS = [
   { wch: 10 }, // Citations
   { wch: 10 }, // Platform
   { wch: 26 }, // DOI
+  { wch: 12 }, // First Author
 ];
 
 // Construye una hoja "<plataforma> Summary" (conteo por año, una fila por

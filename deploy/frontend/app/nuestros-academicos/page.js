@@ -186,6 +186,11 @@ function buildPlatformPublicationRows(allPublications) {
         'Citations': pub.citedByCount || 0,
         'Platform': platformCode,
         'DOI': pub.doi || '',
+        // 'Yes' si este académico es el autor #1 del paper, 'No' si es
+        // coautor en otra posición, 'Unknown' si WOS/Scopus no reportó el
+        // orden de autores para este paper puntual (o no se ha
+        // re-sincronizado desde que se empezó a capturar este dato).
+        'First Author': a.authorPosition === 1 ? 'Yes' : (a.authorPosition ? 'No' : 'Unknown'),
       };
 
       if (platformCode === 'WOS') wosRows.push(row);
