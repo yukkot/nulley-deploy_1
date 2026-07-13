@@ -6,7 +6,7 @@ import SimpleChart from '@/components/simple-chart';
 // Se mantiene documentada como componente reutilizable de análisis.
 export default function ResearcherPlatformsChart({ researcher, researcherName }) {
   if (!researcher || !researcher.platforms) {
-    return <p style={{ color: 'var(--muted)' }}>No hay datos por plataforma para este investigador</p>;
+    return <p style={{ color: 'var(--muted)' }}>There is no data by platform for this researcher</p>;
   }
 
   // Extraemos la lista de plataformas y preparamos la estructura del gráfico.
@@ -56,7 +56,7 @@ export default function ResearcherPlatformsChart({ researcher, researcherName })
 
   // Sin datos en el eje temporal o sin datasets, no se intenta renderizar.
   if (sortedYears.length === 0 || datasets.length === 0) {
-    return <p style={{ color: 'var(--muted)' }}>No hay datos de plataformas disponibles</p>;
+    return <p style={{ color: 'var(--muted)' }}>No platform data is available</p>;
   }
 
   // El gráfico queda completamente parametrizado para reutilizarlo en otras vistas.
