@@ -163,7 +163,7 @@ export default function UploadExcelForm() {
               }}
             >
               <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem', color: '#666' }}>
-                Investigadores creados
+                Researchers created
               </p>
               <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 'bold', color: '#16a34a' }}>
                 {result.summary?.researchersCreated ?? 0}
@@ -179,7 +179,7 @@ export default function UploadExcelForm() {
               }}
             >
               <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem', color: '#666' }}>
-                Perfiles creados
+                Profiles Created
               </p>
               <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 'bold', color: '#16a34a' }}>
                 {result.summary?.profilesCreated ?? 0}
@@ -195,7 +195,7 @@ export default function UploadExcelForm() {
               }}
             >
               <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem', color: '#666' }}>
-                Publicaciones procesadas
+                Processed Publications
               </p>
               <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 'bold', color: '#16a34a' }}>
                 {result.summary?.publicationsUpserted ?? 0}
