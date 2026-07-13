@@ -3,7 +3,6 @@ import TopNav from '@/components/top-nav';
 import Footer from '@/components/footer';
 import './globals.css';
 
-// Se cargan dos familias tipográficas para separar texto y títulos.
 const display = Space_Grotesk({
   subsets: ['latin'],
   variable: '--font-display'
@@ -19,8 +18,6 @@ export const metadata = {
   description: 'Academic portal'
 };
 
-// RootLayout envuelve todas las páginas de la aplicación.
-// Aquí se aplica el shell común, la navegación superior y los estilos globales.
 export default function RootLayout({ children }) {
   return (
     <html lang="es" className={`${display.variable} ${body.variable}`}>
