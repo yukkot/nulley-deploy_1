@@ -1,6 +1,5 @@
 :root {
   /* === Paleta institucional UCN (modo oscuro) === */
-  /* Fondos teal petróleo, alineados con el portal Totoralillo/EIC UCN */
   --bg: #155e6e;
   --bg-soft: #1a6b7c;
   --panel: rgba(24, 78, 92, 0.74);
@@ -21,9 +20,9 @@
   --text: #eaf1fa;
   --muted: #a7b8cf;
   /* Acentos institucionales — ámbar/naranja UCN como color de acción principal */
-  --accent: #e8862e;       /* naranja UCN (acción principal: botones, links) */
-  --accent-2: #63b4c8;     /* teal claro (acento secundario) */
-  --accent-3: #4d9aad;     /* teal petróleo */
+  --accent: #e8862e; 
+  --accent-2: #63b4c8;  
+  --accent-3: #4d9aad;   
   --shadow: none;
   --radius-xl: 28px;
   --radius-lg: 22px;
@@ -33,7 +32,6 @@
 
 :root[data-theme='light'] {
   /* === Paleta institucional UCN (modo claro) === */
-  /* Fondos teñidos con azul acero UCN, manteniendo legibilidad */
   --bg: #b3d2db;
   --bg-soft: #9cc4d0;
   --panel: rgba(255, 255, 255, 0.85);
@@ -47,9 +45,9 @@
   --text-strong: #0f2d38;
   --muted: #466370;
   /* Acentos institucionales — naranja UCN como color de acción principal */
-  --accent: #d9741f;       /* naranja UCN, algo más profundo para contraste en fondo claro */
-  --accent-2: #155e6e;     /* teal petróleo (acento secundario) */
-  --accent-3: #63b4c8;     /* teal claro */
+  --accent: #d9741f;    
+  --accent-2: #155e6e;  
+  --accent-3: #63b4c8;  
   --border: rgba(15, 45, 56, 0.16);
   --shadow: none;
   --page-bg:
@@ -794,10 +792,9 @@ main {
   }
 }
 /* =====================================================
-   NAVEGACIÓN MÓVIL (hamburguesa)
+   NAVEGACIÓN MÓVIL
    ===================================================== */
 
-/* Por defecto (escritorio): hamburguesa oculta, controles visibles */
 .nav-controls {
   display: flex;
   flex-direction: row;
@@ -923,7 +920,6 @@ main {
     flex-wrap: wrap;
   }
 
-  /* Botones y áreas táctiles con tamaño mínimo cómodo para el dedo */
   button,
   .nav-link,
   .btn-ucn {
