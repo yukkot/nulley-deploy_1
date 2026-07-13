@@ -9,7 +9,7 @@ export default function ResearcherProfilesList() {
   if (loading) return <p>Cargando perfiles...</p>;
   if (error) return <p style={{ color: '#dc2626' }}>❌ Error: {error}</p>;
   if (!profiles || profiles.length === 0)
-    return <p>No hay perfiles disponibles</p>;
+    return <p>There are no profiles available</p>;
 
   return (
     <div>
