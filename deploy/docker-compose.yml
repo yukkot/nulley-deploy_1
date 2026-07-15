@@ -14,11 +14,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    # No exponemos el puerto al host en producción: solo el backend, dentro
-    # de la red interna, necesita hablar con Postgres. Descomenta si
-    # necesitas conectarte con un cliente externo (pgAdmin, DBeaver, etc.).
-    # ports:
-    #   - "5432:5432"
 
   mongo:
     image: mongo:7
@@ -48,11 +43,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 6001
-      # Crea el esquema de la base automáticamente al arrancar (base vacía →
-      # TypeORM genera todas las tablas). Los datos se importan luego por el
-      # Excel desde el panel de admin. Ver src/config/postgres.config.ts.
       DB_SYNCHRONIZE: "true"
-      # Solo tiene efecto si además pones un valor en API_GLOBAL_PREFIX del .env.
       API_GLOBAL_PREFIX: ${API_GLOBAL_PREFIX:-}
       # --- PostgreSQL: el host es el NOMBRE del servicio en esta red ---
       POSTGRES_HOST: postgres
@@ -73,8 +64,6 @@ services:
       # --- CORS: dominio(s) público(s) del frontend, separados por coma ---
       FRONTEND_URL: ${FRONTEND_URL}
     volumes:
-      # Monta el CSV de Scimago desde el host (archivo grande, no horneado
-      # en la imagen). Coloca scimago_journal_rank.csv en ./data del host.
       - ./data:/app/data:ro
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://localhost:6001/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
@@ -82,12 +71,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-    # Ya NO expone puerto al host directamente: el contenedor 'nginx' de
-    # abajo es quien escucha en el 6001 (requisito del profesor) y reenvía
-    # aquí por la red interna de Docker.
-    # Para depurar directo sin pasar por nginx, descomenta:
-    # ports:
-    #   - "6001:6001"
 
   frontend:
     build:
@@ -103,15 +86,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 6000
-      # URL con la que el frontend (en SSR, dentro del contenedor) llama al
-      # backend por la red interna de docker-compose. Si el backend usa
-      # API_GLOBAL_PREFIX, esta URL debe incluir el mismo prefijo.
       API_URL_INTERNAL: ${API_URL_INTERNAL:-http://backend:6001}
-    # Ya NO expone puerto al host directamente: el contenedor 'nginx' de
-    # abajo escucha en el 6000 y reenvía aquí por la red interna.
-    # Para depurar directo sin pasar por nginx, descomenta:
-    # ports:
-    #   - "6000:6000"
 
   nginx:
     image: nginx:1.27-alpine
@@ -121,15 +96,9 @@ services:
       - frontend
       - backend
     volumes:
-      # Config propia de Nulley, versionada dentro del proyecto.
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-    # Requisito del profesor: Nulley debe alojarse en los puertos 6000
-    # (frontend) y 6001 (backend). Es este contenedor 'nginx' el que
-    # efectivamente escucha en ambos puertos del host y reenvía
-    # internamente a 'frontend' y 'backend' por la red de docker-compose.
     ports:
       - "6000:6000"
-      - "6001:6001"
 
 volumes:
   postgres_data:
