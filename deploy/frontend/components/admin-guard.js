@@ -4,17 +4,15 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isLoggedIn } from '@/lib/auth';
 
-/**
- * Envuelve el contenido de una página admin. Si no hay sesión activa,
- * redirige a /admin/login. Mientras verifica, no muestra nada (evita parpadeo).
- */
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 export default function AdminGuard({ children }) {
   const router = useRouter();
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     if (!isLoggedIn()) {
-      router.replace('/admin/login');
+      window.location.href = `${BASE_PATH}/admin/login`;
     } else {
       setChecked(true);
     }
