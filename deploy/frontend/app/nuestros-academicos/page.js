@@ -59,6 +59,14 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
   
   const specialCounts = new Map();
 
+  // Un investigador puede tener VARIOS IDs en la misma plataforma (es el
+  // caso que resuelve Admin -> Manage Profiles: cuando WOS o Scopus indexan
+  // al mismo autor bajo dos registros distintos). Si un paper es alcanzable
+  // desde dos de esos IDs, llega con dos autorías, y contar autorías lo
+  // sumaría dos veces en la misma plataforma. Se cuentan publicaciones
+  // distintas por (investigador, plataforma).
+  const seenPerResearcherPlatform = new Set();
+
   for (const pub of allPublications) {
     if (!pub.year) continue;
     for (const a of pub.authorships || []) {
@@ -67,6 +75,10 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
       if (!rid || !platformCode) continue;
 
       yearsSet.add(pub.year);
+
+      const seenKey = `${rid}|${platformCode}|${pub.id ?? pub.doi ?? pub.title}`;
+      if (seenPerResearcherPlatform.has(seenKey)) continue;
+      seenPerResearcherPlatform.add(seenKey);
 
       if (!counts.has(rid)) counts.set(rid, new Map());
       const byPlatform = counts.get(rid);
@@ -89,8 +101,17 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
   const rows = researchers
     .filter((r) => `${r.firstName} ${r.lastName}`.trim() !== 'NOTA:')
     .map((r) => {
-      const wosProfile = (r.profiles || []).find((p) => (p.platform?.code || '').toUpperCase() === 'WOS');
-      const scopusProfile = (r.profiles || []).find((p) => (p.platform?.code || '').toUpperCase() === 'SCOPUS');
+      // Todos los IDs de la plataforma, no uno solo: `find` devolvía uno
+      // arbitrario (el orden de `profiles` no está garantizado) y los demás
+      // quedaban invisibles en el reporte, aunque sus publicaciones sí
+      // estaban contadas en las columnas de años.
+      const platformIds = (code) =>
+        (r.profiles || [])
+          .filter((p) => (p.platform?.code || '').toUpperCase() === code)
+          .map((p) => p.externalId)
+          .filter(Boolean)
+          .sort()
+          .join(' ; ');
 
       const byPlatform = counts.get(r.id) || new Map();
       const wosByYearMap = byPlatform.get('WOS') || new Map();
@@ -108,8 +129,8 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
 
       return {
         fullName: `${r.firstName} ${r.lastName}`.trim(),
-        wosId: wosProfile?.externalId || '',
-        scopusId: scopusProfile?.externalId || '',
+        wosId: platformIds('WOS'),
+        scopusId: platformIds('SCOPUS'),
         wosByYear,
         scopusByYear,
         wosTotal,
@@ -127,11 +148,26 @@ function buildPlatformPublicationRows(allPublications) {
   const wosRows = [];
   const scopusRows = [];
 
+  // Igual que en el resumen por año: si el investigador tiene dos IDs en la
+  // misma plataforma y el paper llega por los dos, es una sola fila. Se
+  // guarda la fila ya emitida para poder completarla si una autoría
+  // posterior trae la posición de autor que la primera no tenía.
+  const emitted = new Map();
+
   for (const pub of allPublications) {
     for (const a of pub.authorships || []) {
       const researcher = a.profile?.researcher;
       const platformCode = (a.discoveredVia || a.profile?.platform?.code || '').toUpperCase();
       if (!researcher || !platformCode) continue;
+
+      const emitKey = `${researcher.id}|${platformCode}|${pub.id ?? pub.doi ?? pub.title}`;
+      const already = emitted.get(emitKey);
+      if (already) {
+        if (already['First Author'] === 'Unknown' && a.authorPosition) {
+          already['First Author'] = a.authorPosition === 1 ? 'Yes' : 'No';
+        }
+        continue;
+      }
 
       const row = {
         'Academic': `${researcher.firstName} ${researcher.lastName}`.trim(),
@@ -147,6 +183,7 @@ function buildPlatformPublicationRows(allPublications) {
         'First Author': a.authorPosition === 1 ? 'Yes' : (a.authorPosition ? 'No' : 'Unknown'),
       };
 
+      emitted.set(emitKey, row);
       if (platformCode === 'WOS') wosRows.push(row);
       else if (platformCode === 'SCOPUS') scopusRows.push(row);
     }

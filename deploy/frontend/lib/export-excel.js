@@ -61,10 +61,17 @@ function buildRows(academics) {
       // académico actual (un paper puede tener varios coautores UCN, cada
       // uno con su propia posición) — igual criterio que en el gráfico
       // "First author vs. co-author" del perfil personal.
-      const ownAuthorship = (p.authorships || []).find(
+      // Un investigador puede firmar el paper con más de un perfil (dos IDs
+      // en la misma plataforma, o uno de WOS y otro de Scopus), así que hay
+      // varias autorías suyas para el mismo paper. Se prefiere la que trae
+      // la posición de autor: `find` a secas podía caer en una con null y
+      // reportar "Unknown" teniendo el dato disponible en otra.
+      const ownAuthorships = (p.authorships || []).filter(
         (auth) => auth.profile?.researcher?.id === a.id,
       );
-      const pos = ownAuthorship?.authorPosition;
+      const pos =
+        ownAuthorships.find((auth) => auth.authorPosition != null)?.authorPosition ??
+        ownAuthorships[0]?.authorPosition;
 
       pubRows.push({
         'Academic': a.fullName,
@@ -184,7 +191,8 @@ export function exportPlatformYearSummaryToExcel(
   const notesSheet = XLSX.utils.aoa_to_sheet([
     ['Cómo leer este reporte'],
     [''],
-    ['WOS <año> / SCOPUS <año>', 'Conteo bruto que reporta cada plataforma por año. No está deduplicado entre plataformas: si un mismo paper está indexado tanto en WOS como en Scopus, cuenta en ambas columnas.'],
+    ['WOS ID / SCOPUS ID', 'Un investigador puede tener más de un ID en la misma plataforma (pasa cuando WOS o Scopus lo indexan bajo dos registros distintos). En ese caso la celda lista todos, separados por " ; ", y las columnas de años suman las publicaciones de todos ellos.'],
+    ['WOS <año> / SCOPUS <año>', 'Conteo bruto que reporta cada plataforma por año. No está deduplicado entre plataformas: si un mismo paper está indexado tanto en WOS como en Scopus, cuenta en ambas columnas. Sí está deduplicado dentro de una misma plataforma: un paper alcanzable desde dos IDs del mismo investigador cuenta una sola vez.'],
     ['TOTAL (WOS) / TOTAL (SCOPUS)', 'Suma de las columnas de años de esa plataforma.'],
     ['UNIQUE TOTAL (deduplicated)', 'Publicaciones únicas de ese investigador, contadas una sola vez sin importar en cuántas plataformas aparezcan. Es el mismo número que se muestra en su tarjeta dentro de "Our Academics".'],
     [''],
