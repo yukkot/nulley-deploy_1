@@ -26,6 +26,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    # ports:
+    #   - "27017:27017"
 
   backend:
     build:
@@ -43,7 +45,7 @@ services:
       PORT: 6001
       DB_SYNCHRONIZE: "true"
       API_GLOBAL_PREFIX: ${API_GLOBAL_PREFIX:-}
-      # --- PostgreSQL ---
+      # --- PostgreSQL: el host es el NOMBRE del servicio en esta red ---
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_USER: ${POSTGRES_USER}
@@ -59,7 +61,7 @@ services:
       # --- APIs externas ---
       WOS_API_KEY: ${WOS_API_KEY}
       SCOPUS_API_KEY: ${SCOPUS_API_KEY}
-      # --- CORS ---
+      # --- CORS: dominio(s) público(s) del frontend, separados por coma ---
       FRONTEND_URL: ${FRONTEND_URL}
     volumes:
       - ./data:/app/data:ro
@@ -86,7 +88,6 @@ services:
       PORT: 6000
       API_URL_INTERNAL: ${API_URL_INTERNAL:-http://backend:6001}
 
-
   nginx:
     image: nginx:1.27-alpine
     container_name: nulley-nginx
@@ -98,7 +99,6 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
       - "6000:6000"
-      - "6001:6001"
 
 volumes:
   postgres_data:
