@@ -27,7 +27,8 @@ export default function AdminLoginPage() {
     try {
       const ok = await login(username, password);
       if (ok) {
-        router.push('/admin/upload-jcr');
+        const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+        window.location.href = `${BASE_PATH}/admin/upload-jcr`;
       } else {
         setError('Invalid username or password.');
       }

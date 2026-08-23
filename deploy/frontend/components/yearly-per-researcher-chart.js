@@ -213,7 +213,7 @@ export default function YearlyPerResearcherChart() {
             onBarClick={handleBarClick}
           />
           <p style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.5rem' }}>
-            💡 Click a bar to see that year's publications
+            Click a bar to see that year's publications
           </p>
 
           {selectedYear !== null && (

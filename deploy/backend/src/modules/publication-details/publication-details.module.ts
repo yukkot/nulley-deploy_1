@@ -4,19 +4,22 @@ import { PublicationDetail } from './entities/publication-detail.entity';
 import { PublicationAuthorship } from './entities/publication-authorship.entity';
 import { PublicationDetailsService } from './publication-details.service';
 import { PublicationDetailsController } from './publication-details.controller';
+import { ManualPublicationsService } from './manual-publications.service';
+import { ManualPublicationsController } from './manual-publications.controller';
+import { ResearcherProfile } from '../researcher-profiles/entities/researcher-profile.entity';
 import { ScopusFetcherModule } from '../scopus-fetcher/scopus-fetcher.module';
 import { WosFetcherModule } from '../wos-fetcher/wos-fetcher.module';
 import { JcrResolverModule } from '../jcr-resolver/jcr-resolver.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([PublicationDetail, PublicationAuthorship]),
+    TypeOrmModule.forFeature([PublicationDetail, PublicationAuthorship, ResearcherProfile]),
     JcrResolverModule,
     forwardRef(() => ScopusFetcherModule),
     forwardRef(() => WosFetcherModule),
   ],
-  controllers: [PublicationDetailsController],
-  providers: [PublicationDetailsService],
-  exports: [PublicationDetailsService],
+  controllers: [PublicationDetailsController, ManualPublicationsController],
+  providers: [PublicationDetailsService, ManualPublicationsService],
+  exports: [PublicationDetailsService, ManualPublicationsService],
 })
 export class PublicationDetailsModule {}

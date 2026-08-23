@@ -36,7 +36,7 @@ export default function AcademicsList({
   }
 
   function exportAll() {
-    exportAcademicsToExcel(academics, 'nulley-all-academics.xlsx');
+    exportAcademicsToExcel(academics, 'nulley-all-academics.xlsx', platformRows);
   }
 
   function exportWosScopus() {

@@ -11,6 +11,7 @@ const PLATFORM_BADGE = {
   WOS:    { label: 'Web of Science', short: 'WoS',    bg: 'rgba(110,52,140,0.18)',  text: '#a96fd0', border: 'rgba(150,80,190,0.45)' },
   SCOPUS: { label: 'Scopus',         short: 'Scopus', bg: 'rgba(214,90,40,0.16)',   text: '#e0763f', border: 'rgba(214,90,40,0.45)' },
   ORCID:  { label: 'ORCID',          short: 'ORCID',  bg: 'rgba(166,206,57,0.16)',  text: '#a6ce39', border: 'rgba(166,206,57,0.45)' },
+  MANUAL: { label: 'Carga manual',   short: 'Manual', bg: 'rgba(59,130,246,0.14)',  text: '#2563eb', border: 'rgba(59,130,246,0.4)'  },
 };
 
 function QuartilePill({ quartile }) {
