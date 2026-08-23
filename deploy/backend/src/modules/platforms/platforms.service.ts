@@ -8,6 +8,10 @@ export class PlatformsService implements OnModuleInit {
   private static readonly DEFAULT_PLATFORMS: Array<{ code: string; name: string }> = [
     { code: 'WOS', name: 'Web of Science' },
     { code: 'SCOPUS', name: 'Scopus' },
+    // ORCID no se sincroniza: PlatformSync solo consulta perfiles WOS y
+    // SCOPUS. Existe para poder guardar el ORCID iD del investigador y
+    // enlazar a su perfil publico desde la ficha.
+    { code: 'ORCID', name: 'ORCID' },
   ];
 
   constructor(

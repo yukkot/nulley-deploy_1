@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ResearcherProfile } from './entities/researcher-profile.entity';
+import { Platform } from '../platforms/entities/platform.entity';
 import { ResearcherProfilesService } from './researcher-profiles.service';
 import { ResearcherProfilesController } from './researcher-profiles.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ResearcherProfile])],
+  imports: [TypeOrmModule.forFeature([ResearcherProfile, Platform])],
   controllers: [ResearcherProfilesController],
   providers: [ResearcherProfilesService],
   exports: [ResearcherProfilesService],

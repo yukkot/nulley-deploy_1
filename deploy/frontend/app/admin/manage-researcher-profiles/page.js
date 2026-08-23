@@ -73,11 +73,16 @@ export default function ManageResearcherProfilesPage() {
         </div>
 
         <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Add a WOS/Scopus profile to a researcher</h2>
+          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Add a platform profile to a researcher</h2>
           <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
             Use this when a researcher is indexed under more than one ID on the same
             platform (a common WOS/Scopus indexing error) — add the extra ID here
             instead of overwriting the existing one.
+          </p>
+          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
+            Pick <strong>ORCID</strong> to register the researcher&apos;s ORCID iD: it shows up
+            as a link to their public ORCID profile on their detail page. ORCID is not
+            synchronized — only WOS and Scopus profiles are queried for publications.
           </p>
 
           <label style={labelStyle}>
@@ -141,7 +146,7 @@ export default function ManageResearcherProfilesPage() {
                   type="text"
                   value={externalId}
                   onChange={(e) => setExternalId(e.target.value)}
-                  placeholder="e.g. P-12345 or 0000-0001-2345-6789"
+                  placeholder="WOS P-12345 · Scopus 57221263468 · ORCID 0000-0002-1825-0097"
                   style={{ ...selectStyle, cursor: 'text', fontFamily: 'monospace' }}
                 />
               </label>
