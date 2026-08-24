@@ -16,7 +16,7 @@ const LABELS = {
   none: 'Sin cuartil',
 };
 
-export default function QuartileDonut({ counts }) {
+export default function QuartileDonut({ counts, emptyMessage = 'Sin datos de cuartiles.' }) {
   const entries = ['Q1', 'Q2', 'Q3', 'Q4', 'none']
     .map((k) => ({ key: k, value: counts[k] || 0 }))
     .filter((e) => e.value > 0);
@@ -24,7 +24,7 @@ export default function QuartileDonut({ counts }) {
   const total = entries.reduce((s, e) => s + e.value, 0);
 
   if (total === 0) {
-    return <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>Sin datos de cuartiles.</p>;
+    return <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>{emptyMessage}</p>;
   }
 
   const radius = 70;

@@ -4,13 +4,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScopusFetcherService } from './scopus-fetcher.service';
 import { ScopusFetcherController } from './scopus-fetcher.controller';
 import { ResearcherProfile } from '../researcher-profiles/entities/researcher-profile.entity';
+import { PublicationAuthorship } from '../publication-details/entities/publication-authorship.entity';
 import { PublicationDetailsModule } from '../publication-details/publication-details.module';
 import { ApiSnapshotsModule } from '../api-snapshots/api-snapshots.module';
 
 @Module({
   imports: [
     HttpModule,
-    TypeOrmModule.forFeature([ResearcherProfile]),
+    TypeOrmModule.forFeature([ResearcherProfile, PublicationAuthorship]),
     forwardRef(() => PublicationDetailsModule),
     ApiSnapshotsModule,
   ],

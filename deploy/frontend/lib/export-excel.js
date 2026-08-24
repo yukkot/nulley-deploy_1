@@ -3,6 +3,7 @@
 //   2) "Publications"   — una fila por publicación (detalle)
 // Todo deduplicado con prioridad de fuente WOS > SCOPUS > ORCID.
 import * as XLSX from 'xlsx';
+import { firstAuthorFrom, firstAuthorLabel, ownAuthorships } from './authorship';
 
 const SOURCE_PRIORITY = { WOS: 3, SCOPUS: 2, ORCID: 1 };
 
@@ -57,21 +58,12 @@ function buildRows(academics) {
       const jifNum = parseFloat(p.jif);
       if (!Number.isNaN(jifNum)) { jifSum += jifNum; jifCount += 1; }
 
-      // Busca, dentro de las autorías de ESTE paper, la que corresponde al
-      // académico actual (un paper puede tener varios coautores UCN, cada
-      // uno con su propia posición) — igual criterio que en el gráfico
-      // "First author vs. co-author" del perfil personal.
-      // Un investigador puede firmar el paper con más de un perfil (dos IDs
-      // en la misma plataforma, o uno de WOS y otro de Scopus), así que hay
-      // varias autorías suyas para el mismo paper. Se prefiere la que trae
-      // la posición de autor: `find` a secas podía caer en una con null y
-      // reportar "Unknown" teniendo el dato disponible en otra.
-      const ownAuthorships = (p.authorships || []).filter(
-        (auth) => auth.profile?.researcher?.id === a.id,
-      );
-      const pos =
-        ownAuthorships.find((auth) => auth.authorPosition != null)?.authorPosition ??
-        ownAuthorships[0]?.authorPosition;
+      // Busca, dentro de las autorías de ESTE paper, las que corresponden al
+      // académico actual (un paper puede tener varios coautores UCN, y el
+      // mismo académico puede firmarlo con más de un perfil). firstAuthorFrom
+      // devuelve el primer veredicto conocido entre todas ellas, así que no
+      // reporta "Unknown" teniendo el dato disponible en otra autoría.
+      const isFirst = firstAuthorFrom(ownAuthorships(p, a.id));
 
       pubRows.push({
         'Academic': a.fullName,
@@ -84,7 +76,7 @@ function buildRows(academics) {
         'Citations': p.citedByCount || 0,
         'Platform': platformOf(p),
         'DOI': p.doi || '',
-        'First Author': pos === 1 ? 'Yes' : (pos ? 'No' : 'Unknown'),
+        'First Author': firstAuthorLabel(isFirst),
       });
     }
 

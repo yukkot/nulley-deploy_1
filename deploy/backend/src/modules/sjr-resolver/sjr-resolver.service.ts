@@ -26,6 +26,20 @@ export class SjrResolverService implements OnModuleInit {
   constructor(private readonly configService: ConfigService) {}
 
   async onModuleInit(): Promise<void> {
+    this.reload();
+  }
+
+  /**
+   * (Re)lee el CSV desde disco y reconstruye el indice en memoria. Se llama al
+   * arrancar y desde POST /publication-details/reapply-metrics, para poder
+   * dejar caer un CSV nuevo en data/ y refrescar sin reiniciar el backend.
+   */
+  reload(): { ready: boolean; indexed: number } {
+    // Limpiar antes de recargar: si no, un CSV nuevo se mezclaria con las
+    // entradas del anterior y las revistas que ya no estan seguirian resolviendo.
+    this.issnIndex.clear();
+    this.isReady = false;
+
     const csvPath = this.resolveCsvPath();
     if (!existsSync(csvPath)) {
       this.logger.warn(
@@ -33,7 +47,7 @@ export class SjrResolverService implements OnModuleInit {
           `Download the latest CSV from https://www.scimagojr.com/journalrank.php ` +
           `and save it as data/scimago_journal_rank.csv`,
       );
-      return;
+      return { ready: false, indexed: 0 };
     }
 
     try {
@@ -48,6 +62,17 @@ export class SjrResolverService implements OnModuleInit {
         `Failed to load Scimago CSV: ${(err as Error).message}`,
       );
     }
+
+    return { ready: this.isReady, indexed: this.issnIndex.size };
+  }
+
+  /** Para que el endpoint de backfill pueda reportar si el CSV esta cargado. */
+  get ready(): boolean {
+    return this.isReady;
+  }
+
+  get indexedCount(): number {
+    return this.issnIndex.size;
   }
 
   resolveByIssn(issn: string | null | undefined): SjrEntry | null {
@@ -73,11 +98,22 @@ export class SjrResolverService implements OnModuleInit {
       delimiter: ';',
       columns: true,
       skip_empty_lines: true,
-      trim: true,
       relax_quotes: true,
       relax_column_count: true,
       skip_records_with_error: true,
-      on_record: (record, { lines }) => {
+      // OJO: nada de `trim: true`. El CSV de Scimago trae comillas anidadas sin
+      // escapar en algunos editoriales, p.ej.:
+      //   "The Association ... in Serbia "The Serbian Academic Center" Novi Sad"
+      // Con trim activado eso dispara CSV_NON_TRIMABLE_CHAR_AFTER_CLOSING_QUOTE
+      // y el parseo ABORTA en esa fila en vez de saltarla: en la edicion 2025 se
+      // cortaba en la 13.286 de 32.193, perdiendo el 59% del catalogo. Y como el
+      // archivo viene ordenado por SJR descendente, lo que se perdia eran las
+      // revistas de menor ranking, o sea casi todos los Q3/Q4.
+      // Se trimea campo por campo aca, que da el mismo resultado sin romper.
+      on_record: (record) => {
+        for (const key of Object.keys(record)) {
+          if (typeof record[key] === 'string') record[key] = record[key].trim();
+        }
         return record;
       },
     });

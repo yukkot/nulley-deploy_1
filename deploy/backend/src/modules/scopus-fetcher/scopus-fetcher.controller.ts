@@ -36,4 +36,18 @@ export class ScopusFetcherController {
   syncOne(@Param('profileId', ParseUUIDPipe) profileId: string) {
     return this.scopusFetcherService.syncOneProfile(profileId);
   }
+
+  /**
+   * POST /scopus-fetcher/resolve-first-authors — PROTEGIDO.
+   *
+   * Rellena isFirstAuthor en las autorias de Scopus que lo tengan en null.
+   * El sync normal ya lo hace para lo que sincroniza; esto sirve para el
+   * backfill del historico, o para reintentar lo que quedo sin resolver.
+   * Es idempotente: solo mira las autorias con el campo vacio.
+   */
+  @Post('resolve-first-authors')
+  @UseGuards(JwtAuthGuard)
+  resolveFirstAuthors() {
+    return this.scopusFetcherService.resolveMissingFirstAuthors();
+  }
 }

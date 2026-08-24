@@ -5,6 +5,7 @@ import { lastValueFrom } from 'rxjs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ResearcherProfile } from '../researcher-profiles/entities/researcher-profile.entity';
+import { PublicationAuthorship } from '../publication-details/entities/publication-authorship.entity';
 import { PublicationDetailsService } from '../publication-details/publication-details.service';
 import { ApiSnapshotsService } from '../api-snapshots/api-snapshots.service';
 
@@ -26,6 +27,13 @@ export class ScopusFetcherService {
 
   private static readonly API_BASE =
     'https://api.elsevier.com/content/search/scopus';
+  // El Search API, con el nivel de acceso del proyecto (vista STANDARD), NO
+  // devuelve el arreglo `author`: pedir view=COMPLETE responde 401. El
+  // Abstract Retrieval si responde 200 y trae coredata.dc:creator con el
+  // PRIMER autor y su @auid, que es lo unico que necesita el grafico de
+  // "First author vs. co-author".
+  private static readonly ABSTRACT_API_BASE =
+    'https://api.elsevier.com/content/abstract/eid';
   private static readonly PLATFORM_CODE = 'SCOPUS';
   private static readonly REQUEST_DELAY_MS = 250;
   private static readonly PAGE_SIZE = 25;
@@ -37,7 +45,96 @@ export class ScopusFetcherService {
     private readonly apiSnapshotsService: ApiSnapshotsService,
     @InjectRepository(ResearcherProfile)
     private readonly profileRepository: Repository<ResearcherProfile>,
+    @InjectRepository(PublicationAuthorship)
+    private readonly authorshipRepository: Repository<PublicationAuthorship>,
   ) {}
+
+  /**
+   * Rellena isFirstAuthor en las autorias de Scopus que todavia no lo tienen.
+   *
+   * Cuesta UNA llamada al Abstract Retrieval API por publicacion (cacheada por
+   * EID dentro de la corrida), asi que se limita a las autorias con el campo en
+   * null: la primera pasada procesa el historico y las siguientes solo lo nuevo.
+   */
+  async resolveMissingFirstAuthors(
+    profileIds?: string[],
+  ): Promise<{ pending: number; resolved: number; unresolved: number; errors: string[] }> {
+    this.ensureApiKey();
+
+    const query = this.authorshipRepository
+      .createQueryBuilder('auth')
+      .innerJoinAndSelect('auth.publication', 'pub')
+      .innerJoinAndSelect('auth.profile', 'profile')
+      .innerJoin('profile.platform', 'platform')
+      .where('platform.code = :code', { code: ScopusFetcherService.PLATFORM_CODE })
+      .andWhere('auth.isFirstAuthor IS NULL');
+
+    if (profileIds && profileIds.length > 0) {
+      query.andWhere('profile.id IN (:...profileIds)', { profileIds });
+    }
+
+    const pending = await query.getMany();
+    const result = { pending: pending.length, resolved: 0, unresolved: 0, errors: [] as string[] };
+    if (pending.length === 0) return result;
+
+    this.logger.log(`Resolving first author for ${pending.length} Scopus authorship(s)`);
+
+    // Un mismo paper puede tener varias autorias (varios investigadores UCN, o
+    // un investigador con dos AU-IDs): se consulta el EID una sola vez.
+    const firstAuthorByEid = new Map<string, string | null>();
+
+    for (const authorship of pending) {
+      const eid = (authorship.publication?.sources ?? []).find(
+        (s) => s.platform === ScopusFetcherService.PLATFORM_CODE && s.externalPublicationId,
+      )?.externalPublicationId;
+
+      if (!eid) {
+        result.unresolved += 1;
+        continue;
+      }
+
+      try {
+        if (!firstAuthorByEid.has(eid)) {
+          firstAuthorByEid.set(eid, await this.fetchFirstAuthorId(eid));
+          await this.delay(ScopusFetcherService.REQUEST_DELAY_MS);
+        }
+        const firstAuthorId = firstAuthorByEid.get(eid) ?? null;
+        if (!firstAuthorId) {
+          result.unresolved += 1;
+          continue;
+        }
+        authorship.isFirstAuthor =
+          String(firstAuthorId) === String(authorship.profile.externalId);
+        await this.authorshipRepository.save(authorship);
+        result.resolved += 1;
+      } catch (err) {
+        result.unresolved += 1;
+        result.errors.push(`EID ${eid}: ${(err as Error).message}`);
+      }
+    }
+
+    this.logger.log(
+      `First-author resolution done: ${result.resolved} resolved, ` +
+        `${result.unresolved} unresolved, ${firstAuthorByEid.size} abstract call(s).`,
+    );
+    return result;
+  }
+
+  /** AU-ID del primer autor de un paper, o null si Scopus no lo informa. */
+  private async fetchFirstAuthorId(eid: string): Promise<string | null> {
+    const apiKey = this.configService.get<string>('SCOPUS_API_KEY') as string;
+    const response = await lastValueFrom(
+      this.httpService.get(`${ScopusFetcherService.ABSTRACT_API_BASE}/${encodeURIComponent(eid)}`, {
+        headers: { 'X-ELS-APIKey': apiKey, Accept: 'application/json' },
+      }),
+    );
+    const creator = response.data?.['abstracts-retrieval-response']?.coredata?.['dc:creator'];
+    // dc:creator llega como { author: [...] } o directamente como arreglo.
+    const authors = Array.isArray(creator) ? creator : creator?.author;
+    const first = Array.isArray(authors) ? authors[0] : authors;
+    const auid = first?.['@auid'];
+    return auid != null ? String(auid) : null;
+  }
 
   /**
    * Sincroniza todos los perfiles Scopus, o solo los de un subconjunto de
@@ -64,6 +161,16 @@ export class ScopusFetcherService {
       results.push(await this.syncOneProfile(profile.id));
       await this.delay(ScopusFetcherService.REQUEST_DELAY_MS);
     }
+
+    // Scopus no manda el orden de autores en la respuesta de busqueda, asi que
+    // se resuelve aparte. Va aca para que el sync normal lo deje listo y no
+    // haya que acordarse de un segundo paso manual.
+    try {
+      await this.resolveMissingFirstAuthors(profiles.map((p) => p.id));
+    } catch (err) {
+      this.logger.error(`First-author resolution failed: ${(err as Error).message}`);
+    }
+
     return results;
   }
 

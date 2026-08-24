@@ -10,4 +10,5 @@ export interface UpsertPublicationDetailInput {
   externalPublicationId: string;
   profileId: string;
   authorPosition?: number | null;
+  isFirstAuthor?: boolean | null;
 }

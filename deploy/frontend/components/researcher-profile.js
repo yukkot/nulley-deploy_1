@@ -18,6 +18,32 @@ const PLATFORM_LABELS = {
 const PAGE_SIZE_OPTIONS = [10, 20, 30];
 const ALL_YEARS = '__all__'; 
 
+// Los dos graficos de torta se pueden ver desde dos fuentes. Ojo que "SCOPUS"
+// significa algo distinto en cada uno, porque Scimago no publica datos de
+// autoria: en el de cuartiles son los cuartiles SJR de Scimago, y en el de
+// primer autor son las posiciones que reporta la API de Scopus.
+const SOURCES = ['JCR', 'SCOPUS'];
+
+const QUARTILE_SOURCE_TITLES = {
+  JCR: 'Journal Citation Reports quartile (Web of Science) — from the JCR file uploaded in Admin',
+  SCOPUS: 'SJR best quartile (Scimago, built on Scopus) — from the Scimago CSV on the server',
+};
+
+const AUTHOR_SOURCE_TITLES = {
+  JCR: 'Only the author position reported by Web of Science',
+  SCOPUS: 'Web of Science position, plus Scopus’ position where WoS did not report one',
+};
+
+const QUARTILE_CAPTIONS = {
+  JCR: 'JCR quartile (Web of Science), from the JCR file uploaded in Admin.',
+  SCOPUS: 'SJR best quartile (Scimago, built on Scopus) — the best quartile the journal reaches in any of its categories.',
+};
+
+const QUARTILE_EMPTY = {
+  JCR: 'No JCR quartiles for these publications. Upload the JCR file from Admin → Upload JCR.',
+  SCOPUS: 'No Scimago (SJR) quartiles yet. They come from data/scimago_journal_rank.csv on the server; after adding or replacing that file, re-apply the metrics so existing publications pick it up.',
+};
+
 const QUARTILE_COLORS = {
   Q1: { bg: 'rgba(34,197,94,0.15)', text: '#16a34a', border: 'rgba(34,197,94,0.4)' },
   Q2: { bg: 'rgba(59,130,246,0.15)', text: '#2563eb', border: 'rgba(59,130,246,0.4)' },
@@ -78,6 +104,11 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
   const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'list'
 
+  // Fuente de datos de cada grafico de torta. Arrancan en JCR para que la
+  // vista por defecto sea la de siempre.
+  const [quartileSource, setQuartileSource] = useState('JCR');   // 'JCR' | 'SCOPUS'
+  const [authorSource, setAuthorSource] = useState('JCR');       // 'JCR' | 'SCOPUS'
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -102,6 +133,19 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
   }, [researcherId]);
 
   const metrics = useMemo(() => computeMetrics(pubs, researcherId), [pubs, researcherId]);
+
+  const activeQuartileCounts =
+    quartileSource === 'JCR' ? metrics.quartileCounts : metrics.sjrQuartileCounts;
+  const activeAuthorCounts =
+    authorSource === 'JCR' ? metrics.firstAuthorCounts : metrics.firstAuthorCountsWithScopus;
+  // Cuantas posiciones de autor recupera realmente el modo SCOPUS. Hoy suele
+  // ser 0: la Scopus Search API en vista STANDARD no devuelve el arreglo
+  // `author`, asi que las autorias de Scopus se guardan sin posicion. Sin este
+  // chequeo la leyenda invitaria a cambiar de modo para no ganar nada.
+  const scopusRecovers = Math.max(
+    0,
+    metrics.firstAuthorCounts.unknown - metrics.firstAuthorCountsWithScopus.unknown,
+  );
 
   const chartLabels = metrics.yearlyCounts.map((y) => String(y.year));
   const chartValues = metrics.yearlyCounts.map((y) => y.count);
@@ -275,22 +319,46 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
       {/* QUARTILE DONUT + FIRST AUTHOR DONUT + TOP JOURNALS */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
         <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
-          <h3 style={{ margin: '0 0 1rem', fontSize: '1rem' }}>Quartile distribution</h3>
-          <QuartileDonut counts={metrics.quartileCounts} />
+          <div style={donutHeaderStyle}>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Quartile distribution</h3>
+            <SourceToggle
+              value={quartileSource}
+              onChange={setQuartileSource}
+              titles={QUARTILE_SOURCE_TITLES}
+              ariaLabel="Quartile source"
+            />
+          </div>
+          <QuartileDonut
+            counts={activeQuartileCounts}
+            emptyMessage={QUARTILE_EMPTY[quartileSource]}
+          />
+          <p style={donutCaptionStyle}>{QUARTILE_CAPTIONS[quartileSource]}</p>
         </div>
 
         <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
-          <h3 style={{ margin: '0 0 1rem', fontSize: '1rem' }}>First author vs. co-author</h3>
+          <div style={donutHeaderStyle}>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>First author vs. co-author</h3>
+            <SourceToggle
+              value={authorSource}
+              onChange={setAuthorSource}
+              titles={AUTHOR_SOURCE_TITLES}
+              ariaLabel="Author position source"
+            />
+          </div>
           <GenericDonut
             segments={[
-              { key: 'first', label: 'First author', value: metrics.firstAuthorCounts.first, color: '#e8862e' },
-              { key: 'coAuthor', label: 'Co-author', value: metrics.firstAuthorCounts.coAuthor, color: '#4d9aad' },
-              { key: 'unknown', label: 'Unknown', value: metrics.firstAuthorCounts.unknown, color: '#94a3b8' },
+              { key: 'first', label: 'First author', value: activeAuthorCounts.first, color: '#e8862e' },
+              { key: 'coAuthor', label: 'Co-author', value: activeAuthorCounts.coAuthor, color: '#4d9aad' },
+              { key: 'unknown', label: 'Unknown', value: activeAuthorCounts.unknown, color: '#94a3b8' },
             ]}
           />
-          {metrics.firstAuthorCounts.unknown > 0 && (
-            <p style={{ margin: '0.75rem 0 0', fontSize: '0.78rem', color: 'var(--muted)' }}>
-              "Unknown" means WOS/Scopus didn't report an author order for that paper, or it hasn't been re-synced since this data started being captured.
+          {activeAuthorCounts.unknown > 0 && (
+            <p style={donutCaptionStyle}>
+              {authorSource === 'SCOPUS'
+                ? `Neither Web of Science nor Scopus reported an author order for ${activeAuthorCounts.unknown} of these papers, or the profile hasn't been re-synced since this data started being captured.`
+                : scopusRecovers > 0
+                  ? `Web of Science didn't report an author order for ${activeAuthorCounts.unknown} of these papers. Switch to SCOPUS to fill in the ${scopusRecovers} that Scopus does report.`
+                  : `Web of Science didn't report an author order for ${activeAuthorCounts.unknown} of these papers, and Scopus doesn't report one for them either.`}
             </p>
           )}
         </div>
@@ -331,6 +399,60 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
       )}
     </div>
   );
+}
+
+// Par de botones JCR / SCOPUS que encabeza cada grafico de torta.
+function SourceToggle({ value, onChange, titles, ariaLabel }) {
+  return (
+    <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }} role="group" aria-label={ariaLabel}>
+      {SOURCES.map((source) => (
+        <button
+          key={source}
+          type="button"
+          onClick={() => onChange(source)}
+          aria-pressed={value === source}
+          title={titles?.[source]}
+          style={sourceToggleStyle(value === source)}
+        >
+          {source}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const donutHeaderStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '10px',
+  flexWrap: 'wrap',
+  marginBottom: '1rem',
+};
+
+const donutCaptionStyle = {
+  margin: '0.75rem 0 0',
+  fontSize: '0.78rem',
+  color: 'var(--muted)',
+  lineHeight: 1.45,
+};
+
+// Mismo lenguaje visual que los toggles de Cards/List de mas arriba, pero mas
+// compacto para que quepa al lado del titulo de la tarjeta.
+function sourceToggleStyle(active) {
+  return {
+    fontSize: '0.72rem',
+    fontWeight: active ? 700 : 500,
+    letterSpacing: '0.02em',
+    padding: '3px 10px',
+    borderRadius: '999px',
+    border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+    backgroundColor: active ? 'var(--accent)' : 'var(--surface-panel)',
+    color: active ? '#fff' : 'var(--muted)',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    transition: 'all 0.12s',
+  };
 }
 
 function CompareRow({ label, mine, avg, suffix = '' }) {

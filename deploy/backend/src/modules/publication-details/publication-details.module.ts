@@ -7,11 +7,13 @@ import { PublicationDetailsController } from './publication-details.controller';
 import { ScopusFetcherModule } from '../scopus-fetcher/scopus-fetcher.module';
 import { WosFetcherModule } from '../wos-fetcher/wos-fetcher.module';
 import { JcrResolverModule } from '../jcr-resolver/jcr-resolver.module';
+import { SjrResolverModule } from '../sjr-resolver/sjr-resolver.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([PublicationDetail, PublicationAuthorship]),
     JcrResolverModule,
+    SjrResolverModule,
     forwardRef(() => ScopusFetcherModule),
     forwardRef(() => WosFetcherModule),
   ],

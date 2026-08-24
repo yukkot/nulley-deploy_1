@@ -28,6 +28,12 @@ export class PublicationDetail {
   @Column({ type: 'varchar', length: 5, nullable: true })
   quartile: string | null;
 
+  // Cuartil SJR (Scimago, construido sobre Scopus). Es independiente del
+  // cuartil JCR de arriba: una revista puede ser Q1 en uno y Q2 en el otro,
+  // o tener solo uno de los dos. Guarda el "SJR Best Quartile" del CSV.
+  @Column({ type: 'varchar', length: 5, nullable: true })
+  sjrQuartile: string | null;
+
   @Column({ type: 'varchar', length: 20, nullable: true })
   jif: string | null;
 

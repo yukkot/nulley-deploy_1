@@ -4,6 +4,7 @@ import { Repository, DataSource } from 'typeorm';
 import { PublicationDetail } from './entities/publication-detail.entity';
 import { PublicationAuthorship } from './entities/publication-authorship.entity';
 import { JcrResolverService } from '../jcr-resolver/jcr-resolver.service';
+import { SjrResolverService } from '../sjr-resolver/sjr-resolver.service';
 import { UpsertPublicationDetailInput } from './dto/upsert-publication-detail.dto';
 import { dedupeByPriority } from './dedupe.util';
 
@@ -17,17 +18,19 @@ export class PublicationDetailsService {
     @InjectRepository(PublicationAuthorship)
     private readonly authorshipRepository: Repository<PublicationAuthorship>,
     private readonly jcrResolver: JcrResolverService,
+    private readonly sjrResolver: SjrResolverService,
     private readonly dataSource: DataSource,
   ) {}
 
   async upsert(input: UpsertPublicationDetailInput): Promise<PublicationDetail> {
     const publication = await this.findOrCreatePublication(input);
-    await this.attachAuthorship(
-      publication.id,
-      input.profileId,
-      input.sourcePlatform,
-      input.authorPosition ?? null,
-    );
+    await this.attachAuthorship(publication.id, input.profileId, input.sourcePlatform, {
+      authorPosition: input.authorPosition ?? null,
+      // Si la plataforma dio la posicion exacta, el flag se deduce de ella.
+      isFirstAuthor:
+        input.isFirstAuthor ??
+        (input.authorPosition != null ? input.authorPosition === 1 : null),
+    });
     return publication;
   }
 
@@ -35,12 +38,36 @@ export class PublicationDetailsService {
     quartile: string | null;
     jif: string | null;
     jcrYear: number | null;
+    sjrQuartile: string | null;
   } {
+    // Los dos cuartiles se resuelven por separado y son independientes: el
+    // JCR sale del JSON que se sube por POST /upload/jcr, el SJR del CSV de
+    // Scimago en data/. Una publicacion puede tener uno, los dos o ninguno.
+    const sjrQuartile = this.normalizeQuartile(
+      this.sjrResolver.resolveByIssn(issn)?.bestQuartile,
+    );
+
     const jcr = this.jcrResolver.resolveByIssn(issn);
     if (jcr) {
-      return { quartile: jcr.quartile, jif: jcr.jif, jcrYear: jcr.jcrYear };
+      return {
+        quartile: jcr.quartile,
+        jif: jcr.jif,
+        jcrYear: jcr.jcrYear,
+        sjrQuartile,
+      };
     }
-    return { quartile: null, jif: null, jcrYear: null };
+    return { quartile: null, jif: null, jcrYear: null, sjrQuartile };
+  }
+
+  /**
+   * El CSV de Scimago trae "-" (y a veces vacio) en las revistas sin cuartil
+   * asignado. Sin filtrarlo se guardaria ese literal en la columna y el
+   * grafico de torta lo dibujaria como un segmento mas.
+   */
+  private normalizeQuartile(raw: string | null | undefined): string | null {
+    if (!raw) return null;
+    const q = raw.trim().toUpperCase();
+    return ['Q1', 'Q2', 'Q3', 'Q4'].includes(q) ? q : null;
   }
 
   private async findOrCreatePublication(
@@ -75,6 +102,7 @@ export class PublicationDetailsService {
         quartile: metrics.quartile,
         jif: metrics.jif,
         jcrYear: metrics.jcrYear,
+        sjrQuartile: metrics.sjrQuartile,
         sources: [newSource],
         url: this.buildUrl(input),
       });
@@ -126,10 +154,16 @@ export class PublicationDetailsService {
       const changed: PublicationDetail[] = [];
       for (const pub of slice) {
         const m = this.resolveMetrics(pub.issn);
-        if (pub.quartile !== m.quartile || pub.jif !== m.jif || pub.jcrYear !== m.jcrYear) {
+        if (
+          pub.quartile !== m.quartile ||
+          pub.jif !== m.jif ||
+          pub.jcrYear !== m.jcrYear ||
+          pub.sjrQuartile !== m.sjrQuartile
+        ) {
           pub.quartile = m.quartile;
           pub.jif = m.jif;
           pub.jcrYear = m.jcrYear;
+          pub.sjrQuartile = m.sjrQuartile;
           changed.push(pub);
           updated += 1;
         }
@@ -145,24 +179,34 @@ export class PublicationDetailsService {
     publicationId: string,
     profileId: string,
     discoveredVia: string,
-    authorPosition: number | null = null,
+    order: { authorPosition: number | null; isFirstAuthor: boolean | null } = {
+      authorPosition: null,
+      isFirstAuthor: null,
+    },
   ): Promise<void> {
     const existing = await this.authorshipRepository.findOne({
       where: { publication: { id: publicationId }, profile: { id: profileId } },
     });
     if (existing) {
-
-      if (existing.authorPosition == null && authorPosition != null) {
-        existing.authorPosition = authorPosition;
-        await this.authorshipRepository.save(existing);
+      // Solo se rellenan huecos: si ya habia dato, un re-sync no lo pisa.
+      let changed = false;
+      if (existing.authorPosition == null && order.authorPosition != null) {
+        existing.authorPosition = order.authorPosition;
+        changed = true;
       }
+      if (existing.isFirstAuthor == null && order.isFirstAuthor != null) {
+        existing.isFirstAuthor = order.isFirstAuthor;
+        changed = true;
+      }
+      if (changed) await this.authorshipRepository.save(existing);
       return;
     }
     const authorship = this.authorshipRepository.create({
       publication: { id: publicationId } as any,
       profile: { id: profileId } as any,
       discoveredVia,
-      authorPosition,
+      authorPosition: order.authorPosition,
+      isFirstAuthor: order.isFirstAuthor,
     });
     await this.authorshipRepository.save(authorship);
   }

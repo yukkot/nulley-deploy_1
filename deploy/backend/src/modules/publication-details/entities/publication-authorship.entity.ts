@@ -21,8 +21,18 @@ export class PublicationAuthorship {
   @Column({ type: 'varchar', length: 50 })
   discoveredVia: string;
 
+  // Posicion EXACTA del investigador en la lista de autores. Solo WOS la
+  // reporta; en Scopus queda siempre null (ver isFirstAuthor).
   @Column({ type: 'int', nullable: true })
   authorPosition: number | null;
+
+  // Si el investigador firma o no como primer autor. Existe aparte de
+  // authorPosition porque Scopus, con el nivel de acceso que tiene el
+  // proyecto, solo permite saber QUIEN es el primer autor (coredata.dc:creator)
+  // pero no en que posicion esta el resto. Guardar un 2 ahi seria inventar un
+  // dato. null = ninguna plataforma lo reporto todavia.
+  @Column({ type: 'boolean', nullable: true })
+  isFirstAuthor: boolean | null;
 
   @CreateDateColumn()
   createdAt: Date;

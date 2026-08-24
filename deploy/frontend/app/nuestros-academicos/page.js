@@ -1,6 +1,7 @@
 import { fetchAPI } from '@/lib/fetch-api';
 import mockData from '@/lib/mock-academics.json';
 import AcademicsList from '@/components/academics-list';
+import { firstAuthorLabel, isFirstAuthorFlag } from '@/lib/authorship';
 
 export const metadata = {
   title: 'Our Academics | Nulley'
@@ -163,8 +164,10 @@ function buildPlatformPublicationRows(allPublications) {
       const emitKey = `${researcher.id}|${platformCode}|${pub.id ?? pub.doi ?? pub.title}`;
       const already = emitted.get(emitKey);
       if (already) {
-        if (already['First Author'] === 'Unknown' && a.authorPosition) {
-          already['First Author'] = a.authorPosition === 1 ? 'Yes' : 'No';
+        // Una autoría posterior puede traer el dato que a la primera le faltaba.
+        if (already['First Author'] === 'Unknown') {
+          const flag = isFirstAuthorFlag(a);
+          if (flag !== null) already['First Author'] = firstAuthorLabel(flag);
         }
         continue;
       }
@@ -180,7 +183,7 @@ function buildPlatformPublicationRows(allPublications) {
         'Citations': pub.citedByCount || 0,
         'Platform': platformCode,
         'DOI': pub.doi || '',
-        'First Author': a.authorPosition === 1 ? 'Yes' : (a.authorPosition ? 'No' : 'Unknown'),
+        'First Author': firstAuthorLabel(isFirstAuthorFlag(a)),
       };
 
       emitted.set(emitKey, row);
