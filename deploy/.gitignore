@@ -1,1 +1,14 @@
 .env
+
+# Override de desarrollo local: docker compose lo carga SOLO, sin pedirlo.
+# Si llegara al servidor, un "docker compose up -d" allá publicaría Postgres
+# y Mongo al exterior y dejaría nginx apagado. Se queda en cada máquina.
+docker-compose.override.yml
+
+# Dataset de Scimago (11 MB, se descarga aparte). Este es el que lee el
+# backend DOCKERIZADO, via el volumen ./data:/app/data. El del backend
+# nativo vive en backend/data/ y lo ignora backend/.gitignore.
+data/scimago_journal_rank.csv
+
+# Basura de macOS.
+.DS_Store
