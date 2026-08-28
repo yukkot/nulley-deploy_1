@@ -12,6 +12,7 @@ import type { Express } from 'express';
 import { ExcelService } from '../excel/excel.service';
 import { JcrImportService } from '../jcr-resolver/jcr-import.service';
 import { PublicationDetailsService } from '../publication-details/publication-details.service';
+import { SjrResolverService } from '../sjr-resolver/sjr-resolver.service';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 
 @Controller('upload')
@@ -32,6 +33,7 @@ export class UploadController {
     private readonly excelService: ExcelService,
     private readonly jcrImportService: JcrImportService,
     private readonly publicationDetailsService: PublicationDetailsService,
+    private readonly sjrResolverService: SjrResolverService,
   ) {}
 
   /** POST /upload/excel — PROTEGIDO. multipart/form-data con campo "file". */
@@ -79,5 +81,30 @@ export class UploadController {
     const importResult = await this.jcrImportService.importFromBuffer(file.buffer, jcrYear);
     const reapply = await this.publicationDetailsService.reapplyMetrics();
     return { ...importResult, reapply };
+  }
+
+  /** POST /upload/sjr — PROTEGIDO. multipart/form-data con campo "file" (CSV de Scimago). */
+  @Post('sjr')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadSjr(@UploadedFile() file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('No file received under field "file"');
+    }
+    const isCsv =
+      ['text/csv', 'application/csv', 'application/octet-stream', 'text/plain'].includes(file.mimetype) ||
+      /\.csv$/i.test(file.originalname);
+    if (!isCsv) {
+      throw new BadRequestException(
+        `Unsupported file: ${file.originalname} (${file.mimetype}). Expected a .csv file.`,
+      );
+    }
+    const result = this.sjrResolverService.reloadFromBuffer(file.buffer);
+    const reapply = await this.publicationDetailsService.reapplyMetrics();
+    return {
+      message: 'Scimago CSV loaded into memory successfully.',
+      indexed: result.indexed,
+      reapply,
+    };
   }
 }

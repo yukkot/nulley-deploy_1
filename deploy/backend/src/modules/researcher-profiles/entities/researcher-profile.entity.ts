@@ -33,4 +33,7 @@ export class ResearcherProfile {
 
   @CreateDateColumn()
   createdAt: Date;
+
+  @Column({ type: 'boolean', default: false })
+  addedManually: boolean;
 }

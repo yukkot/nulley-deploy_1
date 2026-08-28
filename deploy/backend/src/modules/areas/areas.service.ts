@@ -21,7 +21,7 @@ export class AreasService {
     const name = dto.name.trim();
     const existing = await this.areaRepository.findOne({ where: { name } });
     if (existing) {
-      throw new ConflictException(`An area named "${name}" already exists.`);
+      throw new ConflictException('An academic unit with that name already exists.');
     }
     const area = this.areaRepository.create({ name });
     return this.areaRepository.save(area);
@@ -32,8 +32,6 @@ export class AreasService {
     if (!area) {
       throw new NotFoundException(`Area ${id} not found`);
     }
-    // onDelete: SET NULL en la relación deja a los investigadores sin área
-    // (no los elimina). Borrar el área es seguro.
     await this.areaRepository.remove(area);
     return { deleted: true };
   }

@@ -42,6 +42,7 @@ export class ResearcherProfilesService {
       externalId,
       researcher: { id: dto.researcherId } as any,
       platform: { id: dto.platformId } as any,
+      addedManually: true,
     });
     return this.profileRepository.save(profile);
   }
@@ -111,5 +112,22 @@ export class ResearcherProfilesService {
     return this.profileRepository.find({
       relations: ['researcher', 'platform', 'publications'],
     });
+  }
+
+  async remove(id: string): Promise<{ deleted: boolean }> {
+    const profile = await this.profileRepository.findOne({
+      where: { id },
+      relations: ['platform'],
+    });
+    if (!profile) {
+      throw new NotFoundException(`Profile ${id} not found`);
+    }
+    if (!profile.addedManually) {
+      throw new BadRequestException(
+        'Only manually added profiles can be deleted. Profiles imported from Excel cannot be removed here.',
+      );
+    }
+    await this.profileRepository.remove(profile);
+    return { deleted: true };
   }
 }

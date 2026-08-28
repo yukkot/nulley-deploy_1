@@ -144,14 +144,14 @@ export default function AcademicsList({
                   )}
                 </div>
 
-                <div className="stacked-metrics" style={{ marginTop: '0.75rem', flex: 1 }}>
+                <div className="stacked-metrics" style={{ marginTop: '0.75rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {a.area && (
                     <span style={{
                       display: 'inline-block', alignSelf: 'flex-start',
                       fontSize: '0.72rem', fontWeight: 600, letterSpacing: '0.02em',
                       padding: '3px 10px', borderRadius: '999px',
                       border: '1px solid var(--border)', color: 'var(--muted)',
-                      background: 'var(--surface-panel)', marginBottom: '0.6rem',
+                      background: 'var(--surface-panel)',
                     }}>
                       {a.area}
                     </span>

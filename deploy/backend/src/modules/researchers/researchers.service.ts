@@ -60,6 +60,11 @@ export class ResearchersService {
     if (!researcher) {
       throw new NotFoundException(`Researcher ${id} not found`);
     }
+    if (!dto.areaId) {
+      researcher.area = null;
+      researcher.areaId = null;
+      return this.researcherRepository.save(researcher);
+    }
     const area = await this.areaRepository.findOne({ where: { id: dto.areaId } });
     if (!area) {
       throw new NotFoundException(`Area ${dto.areaId} not found`);

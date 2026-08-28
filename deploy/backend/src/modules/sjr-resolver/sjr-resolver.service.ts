@@ -30,13 +30,9 @@ export class SjrResolverService implements OnModuleInit {
   }
 
   /**
-   * (Re)lee el CSV desde disco y reconstruye el indice en memoria. Se llama al
-   * arrancar y desde POST /publication-details/reapply-metrics, para poder
-   * dejar caer un CSV nuevo en data/ y refrescar sin reiniciar el backend.
+   * (Re)lee el CSV desde disco y reconstruye el indice en memoria.
    */
   reload(): { ready: boolean; indexed: number } {
-    // Limpiar antes de recargar: si no, un CSV nuevo se mezclaria con las
-    // entradas del anterior y las revistas que ya no estan seguirian resolviendo.
     this.issnIndex.clear();
     this.isReady = false;
 
@@ -60,6 +56,27 @@ export class SjrResolverService implements OnModuleInit {
     } catch (err) {
       this.logger.error(
         `Failed to load Scimago CSV: ${(err as Error).message}`,
+      );
+    }
+
+    return { ready: this.isReady, indexed: this.issnIndex.size };
+  }
+
+  reloadFromBuffer(buffer: Buffer): { ready: boolean; indexed: number } {
+    this.issnIndex.clear();
+    this.isReady = false;
+
+    try {
+      const content = buffer.toString('utf-8');
+      const loaded = this.loadCsvFromContent(content);
+      this.isReady = true;
+      this.logger.log(
+        `SJR Resolver ready (from upload) — ${this.issnIndex.size} ISSN entries indexed ` +
+          `(from ${loaded.parsed} rows parsed, ${loaded.skipped} skipped)`,
+      );
+    } catch (err) {
+      this.logger.error(
+        `Failed to load Scimago CSV from buffer: ${(err as Error).message}`,
       );
     }
 
@@ -90,7 +107,10 @@ export class SjrResolverService implements OnModuleInit {
 
   private loadCsv(path: string): { parsed: number; skipped: number } {
     const content = readFileSync(path, 'utf-8');
+    return this.loadCsvFromContent(content);
+  }
 
+  private loadCsvFromContent(content: string): { parsed: number; skipped: number } {
     const totalDataLines =
       content.split('\n').filter((line) => line.trim().length > 0).length - 1;
 
@@ -101,15 +121,6 @@ export class SjrResolverService implements OnModuleInit {
       relax_quotes: true,
       relax_column_count: true,
       skip_records_with_error: true,
-      // OJO: nada de `trim: true`. El CSV de Scimago trae comillas anidadas sin
-      // escapar en algunos editoriales, p.ej.:
-      //   "The Association ... in Serbia "The Serbian Academic Center" Novi Sad"
-      // Con trim activado eso dispara CSV_NON_TRIMABLE_CHAR_AFTER_CLOSING_QUOTE
-      // y el parseo ABORTA en esa fila en vez de saltarla: en la edicion 2025 se
-      // cortaba en la 13.286 de 32.193, perdiendo el 59% del catalogo. Y como el
-      // archivo viene ordenado por SJR descendente, lo que se perdia eran las
-      // revistas de menor ranking, o sea casi todos los Q3/Q4.
-      // Se trimea campo por campo aca, que da el mismo resultado sin romper.
       on_record: (record) => {
         for (const key of Object.keys(record)) {
           if (typeof record[key] === 'string') record[key] = record[key].trim();

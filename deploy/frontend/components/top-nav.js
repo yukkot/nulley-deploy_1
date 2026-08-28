@@ -14,7 +14,7 @@ const ADMIN_LINKS = [
   { href: '/admin/manage-researcher-profiles', label: 'Manage Profiles', title: 'Add a WOS/Scopus profile to an existing researcher' },
   { href: '/admin/delete-researcher', label: 'Delete Researcher', title: 'Permanently delete a researcher and their data' },
   { href: '/admin/upload-excel', label: 'Upload Excel', title: 'Upload Excel file' },
-  { href: '/admin/upload-jcr', label: 'Upload JCR', title: 'Upload JCR' },
+  { href: '/admin/upload-jcr', label: 'Upload JCR / SJR', title: 'Upload JCR and Scimago CSV' },
   { href: '/admin/sync-platforms', label: 'Sync WOS/Scopus', title: 'Sincronizar WOS y Scopus' },
   { href: '/admin/add-publication', label: 'Add Publication', title: 'Agregar publicación manualmente' },
   { href: '/admin/manage-publications', label: 'Manage Publications', title: 'Editar o eliminar publicaciones manuales' },

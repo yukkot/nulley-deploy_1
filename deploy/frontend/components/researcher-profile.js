@@ -134,14 +134,16 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
 
   const metrics = useMemo(() => computeMetrics(pubs, researcherId), [pubs, researcherId]);
 
+  const scopusPubs = useMemo(
+    () => pubs.filter((p) => (p.sources?.[0]?.platform || '').toUpperCase() === 'SCOPUS'),
+    [pubs],
+  );
+  const scopusMetrics = useMemo(() => computeMetrics(scopusPubs, researcherId), [scopusPubs, researcherId]);
+
   const activeQuartileCounts =
-    quartileSource === 'JCR' ? metrics.quartileCounts : metrics.sjrQuartileCounts;
+    quartileSource === 'JCR' ? metrics.quartileCounts : scopusMetrics.sjrQuartileCounts;
   const activeAuthorCounts =
     authorSource === 'JCR' ? metrics.firstAuthorCounts : metrics.firstAuthorCountsWithScopus;
-  // Cuantas posiciones de autor recupera realmente el modo SCOPUS. Hoy suele
-  // ser 0: la Scopus Search API en vista STANDARD no devuelve el arreglo
-  // `author`, asi que las autorias de Scopus se guardan sin posicion. Sin este
-  // chequeo la leyenda invitaria a cambiar de modo para no ganar nada.
   const scopusRecovers = Math.max(
     0,
     metrics.firstAuthorCounts.unknown - metrics.firstAuthorCountsWithScopus.unknown,

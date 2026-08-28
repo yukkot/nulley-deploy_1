@@ -3,6 +3,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { fetchAPI, fetchAPIStrict } from '@/lib/fetch-api';
 
+function extractErrorMessage(err) {
+  if (!err) return 'Unknown error.';
+  if (typeof err.message === 'string') return err.message;
+  if (typeof err.message === 'object' && err.message?.message) return err.message.message;
+  return String(err);
+}
+
 export default function ManageResearcherProfilesPage() {
   const [researchers, setResearchers] = useState([]);
   const [platforms, setPlatforms] = useState([]);
@@ -12,6 +19,8 @@ export default function ManageResearcherProfilesPage() {
   const [platformId, setPlatformId] = useState('');
   const [externalId, setExternalId] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deletingProfileId, setDeletingProfileId] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [msg, setMsg] = useState(null);
 
   const loadData = useCallback(async () => {
@@ -28,10 +37,10 @@ export default function ManageResearcherProfilesPage() {
     setMsg(null);
     setPlatformId('');
     setExternalId('');
+    setConfirmDeleteId('');
   }
 
   const selectedResearcher = researchers.find((r) => r.id === selectedId);
-
   const currentProfiles = selectedResearcher?.profiles || [];
 
   async function handleAddProfile() {
@@ -47,18 +56,37 @@ export default function ManageResearcherProfilesPage() {
           externalId: externalId.trim(),
         }),
       });
-
-      setResearchers((prev) => prev.map((r) => (
-        r.id === selectedId ? { ...r, profiles: [...(r.profiles || []), created] } : r
-      )));
+      const platform = platforms.find((p) => p.id === platformId) || null;
+      const createdWithPlatform = { ...created, platform };
+      setResearchers((prev) => prev.map((r) =>
+        r.id === selectedId ? { ...r, profiles: [...(r.profiles || []), createdWithPlatform] } : r
+      ));
       setExternalId('');
       setPlatformId('');
       setMsg({ type: 'success', text: `Profile "${created.externalId}" added successfully.` });
     } catch (err) {
-
-      setMsg({ type: 'error', text: err.message || 'Could not add the profile.' });
+      setMsg({ type: 'error', text: extractErrorMessage(err) });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDeleteProfile(profileId) {
+    setDeletingProfileId(profileId);
+    setMsg(null);
+    try {
+      await fetchAPIStrict(`/researcher-profiles/${profileId}`, { method: 'DELETE' });
+      setResearchers((prev) => prev.map((r) =>
+        r.id === selectedId
+          ? { ...r, profiles: (r.profiles || []).filter((p) => p.id !== profileId) }
+          : r
+      ));
+      setConfirmDeleteId('');
+      setMsg({ type: 'success', text: 'Profile removed successfully.' });
+    } catch (err) {
+      setMsg({ type: 'error', text: extractErrorMessage(err) });
+    } finally {
+      setDeletingProfileId('');
     }
   }
 
@@ -76,8 +104,7 @@ export default function ManageResearcherProfilesPage() {
           <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Add a platform profile to a researcher</h2>
           <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
             Use this when a researcher is indexed under more than one ID on the same
-            platform (a common WOS/Scopus indexing error) — add the extra ID here
-            instead of overwriting the existing one.
+            platform — add the extra ID here instead of overwriting the existing one.
           </p>
           <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
             Pick <strong>ORCID</strong> to register the researcher&apos;s ORCID iD: it shows up
@@ -104,7 +131,7 @@ export default function ManageResearcherProfilesPage() {
 
           {selectedId && (
             <>
-              {/* Perfiles ya existentes, para dar contexto antes de agregar uno nuevo. */}
+              {/* Current profiles with delete */}
               <div>
                 <span style={labelText}>Current profiles</span>
                 {currentProfiles.length === 0 ? (
@@ -114,16 +141,37 @@ export default function ManageResearcherProfilesPage() {
                 ) : (
                   <ul style={{ listStyle: 'none', padding: 0, margin: '0.5rem 0 0', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                     {currentProfiles.map((p) => (
-                      <li
-                        key={p.id}
-                        style={{
-                          display: 'flex', justifyContent: 'space-between', gap: '0.75rem',
-                          padding: '0.5rem 0.75rem', border: '1px solid var(--border)', borderRadius: '8px',
-                          fontSize: '0.88rem',
-                        }}
-                      >
+                      <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0.75rem', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '0.88rem' }}>
                         <span>{p.platform?.name || p.platform?.code || 'Unknown platform'}</span>
-                        <span style={{ fontFamily: 'monospace', color: 'var(--muted)' }}>{p.externalId}</span>
+                        <span style={{ fontFamily: 'monospace', color: 'var(--muted)', flex: 1 }}>{p.externalId}</span>
+
+                        {p.addedManually && (
+                          confirmDeleteId === p.id ? (
+                            <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+                              <span style={{ fontSize: '0.78rem', color: '#dc2626' }}>Confirm?</span>
+                              <button
+                                onClick={() => handleDeleteProfile(p.id)}
+                                disabled={deletingProfileId === p.id}
+                                style={{ fontSize: '0.78rem', padding: '3px 8px', borderRadius: '5px', border: 'none', background: '#dc2626', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', opacity: deletingProfileId === p.id ? 0.6 : 1 }}
+                              >
+                                {deletingProfileId === p.id ? '...' : 'Yes'}
+                              </button>
+                              <button
+                                onClick={() => setConfirmDeleteId('')}
+                                style={{ fontSize: '0.78rem', padding: '3px 8px', borderRadius: '5px', border: '1px solid var(--border)', background: 'none', color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit' }}
+                              >
+                                No
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setConfirmDeleteId(p.id)}
+                              style={{ fontSize: '0.78rem', padding: '3px 8px', borderRadius: '5px', border: '1px solid rgba(239,68,68,0.4)', background: 'none', color: '#dc2626', cursor: 'pointer', fontFamily: 'inherit' }}
+                            >
+                              Remove
+                            </button>
+                          )
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -146,12 +194,17 @@ export default function ManageResearcherProfilesPage() {
                   type="text"
                   value={externalId}
                   onChange={(e) => setExternalId(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddProfile()}
                   placeholder="WOS P-12345 · Scopus 57221263468 · ORCID 0000-0002-1825-0097"
                   style={{ ...selectStyle, cursor: 'text', fontFamily: 'monospace' }}
                 />
               </label>
 
-              {msg && <p style={msgStyle(msg.type)}>{msg.type === 'success' ? '✓ ' : '⚠ '}{msg.text}</p>}
+              {msg && (
+                <p style={msgStyle(msg.type)}>
+                  {msg.type === 'success' ? '✓ ' : '⚠ '}{msg.text}
+                </p>
+              )}
 
               <button
                 onClick={handleAddProfile}
