@@ -50,7 +50,6 @@ function mapPublicationToCard(pub, index) {
   const area = primaryResearcher?.area?.name || null;
 
   const year = pub.year || null;
-  // Fecha real solo si la API la entregó (Scopus). WOS no la trae → null.
   const publishedDate = pub.publishedDate || null;
   const summary = pub.journal || 'Academic publication';
 

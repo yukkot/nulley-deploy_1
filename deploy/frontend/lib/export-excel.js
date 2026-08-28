@@ -94,7 +94,7 @@ function buildRows(academics) {
 }
 
 // Genera y descarga el archivo .xlsx.
-export function exportAcademicsToExcel(academics, filename = 'nulley-academics.xlsx') {
+export function exportAcademicsToExcel(academics, filename = 'nulley-academics.xlsx', platformRows = []) {
   const { summaryRows, pubRows } = buildRows(academics);
 
   const wb = XLSX.utils.book_new();
@@ -104,6 +104,38 @@ export function exportAcademicsToExcel(academics, filename = 'nulley-academics.x
 
   const pubSheet = XLSX.utils.json_to_sheet(pubRows);
   XLSX.utils.book_append_sheet(wb, pubSheet, 'Publications');
+
+  // Hoja de IDs — usa platformRows cuando están disponibles (fuente más fiable
+  // ya que vienen directamente de los perfiles del investigador), si no intenta
+  // extraerlos desde las autorías de cada publicación como fallback.
+  const idHeader = ['Full Name', 'WOS ID', 'Scopus ID'];
+  let idRows;
+
+  if (platformRows.length > 0) {
+    idRows = platformRows.map((r) => [
+      r.fullName || '',
+      r.wosId || '',
+      r.scopusId || '',
+    ]);
+  } else {
+    idRows = academics.map((a) => {
+      let wosId = '';
+      let scopusId = '';
+      for (const pub of a.publications || []) {
+        for (const src of pub.sources || []) {
+          const platform = (src.platform || '').toUpperCase();
+          if (!wosId && platform === 'WOS') wosId = src.externalId || '';
+          if (!scopusId && platform === 'SCOPUS') scopusId = src.externalId || '';
+        }
+        if (wosId && scopusId) break;
+      }
+      return [a.fullName || '', wosId, scopusId];
+    });
+  }
+
+  const idSheet = XLSX.utils.aoa_to_sheet([idHeader, ...idRows]);
+  idSheet['!cols'] = [{ wch: 28 }, { wch: 20 }, { wch: 20 }];
+  XLSX.utils.book_append_sheet(wb, idSheet, 'Researcher IDs');
 
   XLSX.writeFile(wb, filename);
 }

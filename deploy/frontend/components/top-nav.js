@@ -16,6 +16,8 @@ const ADMIN_LINKS = [
   { href: '/admin/upload-excel', label: 'Upload Excel', title: 'Upload Excel file' },
   { href: '/admin/upload-jcr', label: 'Upload JCR', title: 'Upload JCR' },
   { href: '/admin/sync-platforms', label: 'Sync WOS/Scopus', title: 'Sincronizar WOS y Scopus' },
+  { href: '/admin/add-publication', label: 'Add Publication', title: 'Agregar publicación manualmente' },
+  { href: '/admin/manage-publications', label: 'Manage Publications', title: 'Editar o eliminar publicaciones manuales' },
   { href: '/admin/imports', label: 'Imports', title: 'View import history' },
 ];
 

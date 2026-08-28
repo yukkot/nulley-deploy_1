@@ -62,6 +62,15 @@ export class PublicationDetail {
   @Column({ type: 'varchar', length: 100, nullable: true })
   documentStatus: string | null;
 
+  // Indica si la publicación fue agregada manualmente por un administrador
+  // (en lugar de venir de un sync con WOS/Scopus). Default false.
+  @Column({ type: 'boolean', default: false })
+  isManual: boolean;
+
+  // Origen de la carga manual: 'form' | 'bibtex' | null (para las automáticas)
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  manualSource: string | null;
+
   @OneToMany(() => PublicationAuthorship, (a) => a.publication, {
     cascade: true,
   })

@@ -4,7 +4,7 @@ WoS está pendiente de aprobación de Clarivate, así que esta guía cubre **Sco
 
 ---
 
-## 🚨 Paso único: configurar `.env` con tu Scopus API key
+## Paso único: configurar `.env` con tu Scopus API key
 
 1. En la raíz del proyecto (al lado de `package.json`) creá el archivo `.env` copiando `.env.example`:
 
@@ -27,7 +27,7 @@ WoS está pendiente de aprobación de Clarivate, así que esta guía cubre **Sco
 
 ---
 
-## ▶️ Arrancar el sistema
+##  Arrancar el sistema
 
 ```bash
 docker compose up -d        # PostgreSQL + MongoDB
@@ -44,12 +44,12 @@ En los logs deberías ver una de estas dos líneas (según si pusiste el CSV o n
 
 Y al final:
 ```
-[Nest] LOG [Bootstrap] API listening on http://localhost:3000
+[Nest] LOG [Bootstrap] API listening on
 ```
 
 ---
 
-## ✅ Tests recomendados (en orden)
+## Tests recomendados (en orden)
 
 ### Test 1 — ORCID por ID directo (no requiere nada)
 
@@ -179,11 +179,11 @@ Estás pasando un profileId que pertenece a un perfil WoS, no Scopus. Buscá otr
 
 | Método | Endpoint | Necesita Excel cargado? | Necesita API key? |
 |--------|----------|-------------------------|-------------------|
-| GET | `/scraper/orcid/by-id/:orcidId` | ❌ No | ❌ No |
-| GET | `/scraper/orcid/academic?name=X` | ❌ No | ❌ No |
-| GET | `/scopus-fetcher/test/:authorId` | ❌ No | ✅ SCOPUS_API_KEY |
-| POST | `/scopus-fetcher/sync/:profileId` | ✅ Sí | ✅ SCOPUS_API_KEY |
-| POST | `/scopus-fetcher/sync` | ✅ Sí | ✅ SCOPUS_API_KEY |
+| GET | `/scraper/orcid/by-id/:orcidId` | No | No |
+| GET | `/scraper/orcid/academic?name=X` | No | No |
+| GET | `/scopus-fetcher/test/:authorId` | No | SCOPUS_API_KEY |
+| POST | `/scopus-fetcher/sync/:profileId` | Sí | SCOPUS_API_KEY |
+| POST | `/scopus-fetcher/sync` | Sí | SCOPUS_API_KEY |
 | GET | `/publication-details` | (luego del sync) | — |
 | GET | `/publication-details/researcher/:id` | (luego del sync) | — |
 

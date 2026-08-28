@@ -51,9 +51,9 @@ Edita `.env` y rellena:
   Pega el hash resultante (empieza con `$2b$10$...`).
 - **JWT_SECRET**: algo largo y aleatorio: `openssl rand -base64 48`.
 - **WOS_API_KEY** y **SCOPUS_API_KEY**: las claves reales.
-- **FRONTEND_URL**: dominio público del portal (CORS). Ej. `https://nulley.ucn.cl`
+- **FRONTEND_URL**: dominio público del portal (CORS).
 - **NEXT_PUBLIC_API_URL**: URL pública del backend a la que llega el
-  navegador. Ej. `https://api.nulley.ucn.cl`
+  navegador.
 - **DB_SYNCHRONIZE**: déjalo en `true` para el primer despliegue.
 
 ---
@@ -75,8 +75,6 @@ docker compose ps
 docker compose logs -f backend   # Ctrl-C para salir
 ```
 
-Espera a que `postgres` y `mongo` estén `healthy` y el backend diga algo como
-`API listening on http://localhost:3001`.
 
 ---
 
@@ -94,26 +92,19 @@ el backend: `docker compose restart backend`.
 
 ## Paso 4 — Cargar los datos (desde la app)
 
-1. Abre el portal: `http://localhost:3000` (o tu dominio).
-2. Entra a **Admin → Login** con `admin` / la contraseña que hasheaste.
+1. Abre el portal
+2. Entra a **Admin → Login**
 3. Ve a **Admin → Upload Excel** y sube el Excel de académicos con sus IDs.
    Deberías ver el resumen "Successful Import" con los conteos.
 4. Ve a **Admin → Sync WOS/Scopus** y pulsa **Synchronize WOS and Scopus**
    para traer las publicaciones desde las APIs. Corre en segundo plano.
 
----
-
-## Acceso
-
-- Frontend: `http://localhost:3000`
-- Backend API: `http://localhost:3001`
-- Health check: `http://localhost:3001/health`
 
 ---
 
 ## Notas importantes
 
-### `NEXT_PUBLIC_API_URL` se hornea en build-time
+### `NEXT_PUBLIC_API_URL` en build-time
 Si cambias esta URL, hay que **reconstruir el frontend**:
 ```bash
 docker compose up -d --build frontend
@@ -121,13 +112,11 @@ docker compose up -d --build frontend
 
 ### Reverse proxy / HTTPS (producción real)
 Conviene poner nginx o Traefik delante con TLS y **no** exponer los puertos
-3000/3001 directamente. En ese caso, quita los `ports:` de `backend` y
-`frontend`, enruta el proxy a los servicios por su nombre de red, y usa los
+directamente. Enruta el proxy a los servicios por su nombre de red, y usa los
 dominios `https://` en `FRONTEND_URL` y `NEXT_PUBLIC_API_URL`.
 
 ### Puertos de base de datos
-Postgres y Mongo no exponen puertos al host (más seguro). Descomenta los
-bloques `ports:` en el compose solo si necesitas un cliente externo.
+Postgres y Mongo no exponen puertos al host (más seguro).
 
 ### DB_SYNCHRONIZE
 - `true`  → el backend crea/actualiza el esquema al arrancar (primer despliegue).

@@ -628,6 +628,63 @@ main {
 }
 
 /* Botón de acción terracota sólido (estilo institucional UCN) */
+/* ── Form fields ──────────────────────────────────────────── */
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+.field-input {
+  width: 100%;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(10, 58, 70, 0.72);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 150ms ease, background 150ms ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.field-input:focus {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(10, 58, 70, 0.92);
+}
+
+.field-input::placeholder {
+  color: rgba(255, 255, 255, 0.28);
+}
+
+/* Modo claro */
+[data-theme="light"] .field-input {
+  background: rgba(180, 215, 225, 0.55);
+  border-color: rgba(15, 45, 56, 0.18);
+  color: var(--text);
+}
+
+[data-theme="light"] .field-input:focus {
+  background: rgba(160, 200, 215, 0.75);
+  border-color: rgba(15, 45, 56, 0.35);
+}
+
+[data-theme="light"] .field-input::placeholder {
+  color: rgba(15, 45, 56, 0.38);
+}
+
+/* ── Buttons ──────────────────────────────────────────────── */
+
 .btn-ucn {
   display: inline-flex;
   align-items: center;
