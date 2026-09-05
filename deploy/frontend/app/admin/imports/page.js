@@ -3,7 +3,7 @@ import { fetchAPI } from '@/lib/fetch-api';
 import ImportsExportButton from '@/components/imports-export-button';
 
 export const metadata = {
-  title: 'Imports | Nulley',
+  title: 'Imports | Investigación-EIC',
 };
 
 function formatDate(value) {

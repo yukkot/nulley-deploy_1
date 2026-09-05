@@ -50,19 +50,20 @@ function buildRows(academics) {
     const pubs = dedupe(a.publications || []);
     const total = pubs.length;
     const citations = pubs.reduce((s, p) => s + (p.citedByCount || 0), 0);
-    const q = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+    const qJcr = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+    const qSjr = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
     let jifSum = 0, jifCount = 0;
 
     for (const p of pubs) {
-      if (p.quartile && q[p.quartile] !== undefined) q[p.quartile] += 1;
+      const plat = platformOf(p);
+      if (plat === 'SCOPUS') {
+        if (p.sjrQuartile && qSjr[p.sjrQuartile] !== undefined) qSjr[p.sjrQuartile] += 1;
+      } else {
+        if (p.quartile && qJcr[p.quartile] !== undefined) qJcr[p.quartile] += 1;
+      }
       const jifNum = parseFloat(p.jif);
       if (!Number.isNaN(jifNum)) { jifSum += jifNum; jifCount += 1; }
 
-      // Busca, dentro de las autorías de ESTE paper, las que corresponden al
-      // académico actual (un paper puede tener varios coautores UCN, y el
-      // mismo académico puede firmarlo con más de un perfil). firstAuthorFrom
-      // devuelve el primer veredicto conocido entre todas ellas, así que no
-      // reporta "Unknown" teniendo el dato disponible en otra autoría.
       const isFirst = firstAuthorFrom(ownAuthorships(p, a.id));
 
       pubRows.push({
@@ -71,10 +72,11 @@ function buildRows(academics) {
         'Journal': p.journal || '',
         'Year': p.year || '',
         'Publication date': p.publishedDate || '',
-        'Quartile': p.quartile || '',
+        'Quartile (JCR)': plat === 'SCOPUS' ? '' : (p.quartile || ''),
+        'Quartile (SJR)': plat === 'SCOPUS' ? (p.sjrQuartile || '') : '',
         'JIF': p.jif || '',
         'Citations': p.citedByCount || 0,
-        'Platform': platformOf(p),
+        'Platform': plat,
         'DOI': p.doi || '',
         'First Author': firstAuthorLabel(isFirst),
       });
@@ -84,9 +86,11 @@ function buildRows(academics) {
       'Academic': a.fullName,
       'Total publications': total,
       'Total citations': citations,
-      '% in Q1': total > 0 ? Math.round((q.Q1 / total) * 100) : 0,
+      '% in Q1 (JCR)': (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4) > 0 ? +(qJcr.Q1 / (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4)).toFixed(4) : 0,
+      '% in Q1 (SJR)': (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4) > 0 ? +(qSjr.Q1 / (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4)).toFixed(4) : 0,
       'Average JIF': jifCount > 0 ? +(jifSum / jifCount).toFixed(2) : '',
-      'Q1': q.Q1, 'Q2': q.Q2, 'Q3': q.Q3, 'Q4': q.Q4,
+      'JCR Q1': qJcr.Q1, 'JCR Q2': qJcr.Q2, 'JCR Q3': qJcr.Q3, 'JCR Q4': qJcr.Q4,
+      'SJR Q1': qSjr.Q1, 'SJR Q2': qSjr.Q2, 'SJR Q3': qSjr.Q3, 'SJR Q4': qSjr.Q4,
     });
   }
 
@@ -100,41 +104,48 @@ export function exportAcademicsToExcel(academics, filename = 'nulley-academics.x
   const wb = XLSX.utils.book_new();
 
   const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+  // Aplicar formato de porcentaje a las columnas % in Q1
+  if (summaryRows.length > 0) {
+    const cols = Object.keys(summaryRows[0]);
+    const jcrCol = cols.indexOf('% in Q1 (JCR)');
+    const sjrCol = cols.indexOf('% in Q1 (SJR)');
+    const colLetter = (i) => String.fromCharCode(65 + i);
+    for (let row = 2; row <= summaryRows.length + 1; row++) {
+      if (jcrCol >= 0) { const cell = summarySheet[`${colLetter(jcrCol)}${row}`]; if (cell) cell.z = '0.0%'; }
+      if (sjrCol >= 0) { const cell = summarySheet[`${colLetter(sjrCol)}${row}`]; if (cell) cell.z = '0.0%'; }
+    }
+  }
   XLSX.utils.book_append_sheet(wb, summarySheet, 'Summary');
 
   const pubSheet = XLSX.utils.json_to_sheet(pubRows);
   XLSX.utils.book_append_sheet(wb, pubSheet, 'Publications');
 
-  // Hoja de IDs — usa platformRows cuando están disponibles (fuente más fiable
-  // ya que vienen directamente de los perfiles del investigador), si no intenta
-  // extraerlos desde las autorías de cada publicación como fallback.
-  const idHeader = ['Full Name', 'WOS ID', 'Scopus ID'];
+  // Hoja Researcher IDs — muestra TODOS los IDs de cada académico dinámicamente.
   let idRows;
+  let idHeader;
+  const allPlatformRows = platformRows.length > 0
+    ? platformRows
+    : academics.map((a) => buildPlatformRowFromProfiles(a) || { fullName: a.fullName || '', wosId: '', scopusId: '' });
 
-  if (platformRows.length > 0) {
-    idRows = platformRows.map((r) => [
-      r.fullName || '',
-      r.wosId || '',
-      r.scopusId || '',
-    ]);
-  } else {
-    idRows = academics.map((a) => {
-      let wosId = '';
-      let scopusId = '';
-      for (const pub of a.publications || []) {
-        for (const src of pub.sources || []) {
-          const platform = (src.platform || '').toUpperCase();
-          if (!wosId && platform === 'WOS') wosId = src.externalId || '';
-          if (!scopusId && platform === 'SCOPUS') scopusId = src.externalId || '';
-        }
-        if (wosId && scopusId) break;
+  const extraKeys = new Set();
+  for (const r of allPlatformRows) {
+    for (const k of Object.keys(r)) {
+      if (!['fullName','wosId','scopusId','wosByYear','scopusByYear','wosTotal','scopusTotal','uniqueTotal','wosEarlyAccessByYear','scopusInPressByYear','wosQuartiles','scopusQuartiles'].includes(k)) {
+        extraKeys.add(k);
       }
-      return [a.fullName || '', wosId, scopusId];
-    });
+    }
   }
+  const extras = Array.from(extraKeys);
+  idHeader = ['Full Name', 'WOS ID', 'Scopus ID', ...extras];
+  idRows = allPlatformRows.map((r) => [
+    r.fullName || '',
+    r.wosId    || '',
+    r.scopusId || '',
+    ...extras.map((k) => r[k] || ''),
+  ]);
 
   const idSheet = XLSX.utils.aoa_to_sheet([idHeader, ...idRows]);
-  idSheet['!cols'] = [{ wch: 28 }, { wch: 20 }, { wch: 20 }];
+  idSheet['!cols'] = idHeader.map(() => ({ wch: 24 }));
   XLSX.utils.book_append_sheet(wb, idSheet, 'Researcher IDs');
 
   XLSX.writeFile(wb, filename);
@@ -371,6 +382,25 @@ function buildSinglePlatformSummarySheet(years, rows, platform) {
  * @param {object[]} wosRows       — filas de detalle WOS (Academic, Title, ...)
  * @param {object[]} scopusRows    — filas de detalle Scopus (Academic, Title, ...)
  */
+export function buildPlatformRowFromProfiles(academic) {
+  if (!academic) return null;
+  const profiles = academic.profiles || [];
+  const row = { fullName: academic.fullName || '' };
+  const wos    = profiles.find((p) => (p.platform?.code || '').toUpperCase() === 'WOS');
+  const scopus = profiles.find((p) => (p.platform?.code || '').toUpperCase() === 'SCOPUS');
+  row.wosId    = wos?.externalId    || '';
+  row.scopusId = scopus?.externalId || '';
+  const extras = profiles.filter((p) => {
+    const code = (p.platform?.code || '').toUpperCase();
+    return code !== 'WOS' && code !== 'SCOPUS';
+  });
+  for (const p of extras) {
+    const key = `${p.platform?.name || p.platform?.code || 'Other'} ID`;
+    row[key] = p.externalId || '';
+  }
+  return row;
+}
+
 export function exportUnifiedToExcel(
   academics,
   platformYears,

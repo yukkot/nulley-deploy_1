@@ -11,8 +11,9 @@ export const metadata = {
 export const dynamic = 'force-dynamic'; 
 
 // Builds the AUTHOR profile URL on each platform (not a publication's).
-function authorProfileUrl(code, externalId) {
+function authorProfileUrl(code, externalId, urlTemplate) {
   if (!externalId) return null;
+  if (urlTemplate) return urlTemplate.replace('{id}', externalId);
   switch (code) {
     case 'WOS':
       return `https://www.webofscience.com/wos/author/record/${externalId}`;
@@ -96,7 +97,7 @@ export default async function ResearcherDetailPage({ params }) {
                 {profiles.map((p) => {
                   const code = (p.platform?.code || '').toUpperCase();
                   const name = p.platform?.name || code || 'Profile';
-                  const url = authorProfileUrl(code, p.externalId);
+                  const url = authorProfileUrl(code, p.externalId, p.platform?.urlTemplate);
                   const label = `View profile on ${name} →`;
                   const pillStyle = {
                     fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px',

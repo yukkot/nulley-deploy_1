@@ -122,11 +122,6 @@ export class ResearcherProfilesService {
     if (!profile) {
       throw new NotFoundException(`Profile ${id} not found`);
     }
-    if (!profile.addedManually) {
-      throw new BadRequestException(
-        'Only manually added profiles can be deleted. Profiles imported from Excel cannot be removed here.',
-      );
-    }
     await this.profileRepository.remove(profile);
     return { deleted: true };
   }

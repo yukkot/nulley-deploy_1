@@ -12,6 +12,9 @@ export class Platform {
   @Column({ type: 'varchar', length: 150 })
   name: string;
 
+  @Column({ type: 'varchar', length: 300, nullable: true })
+  urlTemplate: string | null;
+
   @OneToMany(() => ResearcherProfile, (profile) => profile.platform)
   profiles: ResearcherProfile[];
 }

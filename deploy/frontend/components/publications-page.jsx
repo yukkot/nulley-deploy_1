@@ -52,7 +52,7 @@ export default function PublicationsPage({ publications, isMock }) {
     [publications],
   );
   const areas = useMemo(
-    () => Array.from(new Set(publications.map((p) => p.area).filter(Boolean))).sort(),
+    () => Array.from(new Set(publications.flatMap((p) => p.areas || (p.area ? [p.area] : [])).filter(Boolean))).sort(),
     [publications],
   );
   const quartiles = ['Q1', 'Q2', 'Q3', 'Q4'];
@@ -65,7 +65,7 @@ export default function PublicationsPage({ publications, isMock }) {
       if (selectedQuartiles.size && !selectedQuartiles.has(p.quartile)) return false;
       if (selectedPlatforms.size && !selectedPlatforms.has(p.platform)) return false;
       if (selectedYears.size && !selectedYears.has(p.year)) return false;
-      if (selectedAreas.size && !selectedAreas.has(p.area)) return false;
+      if (selectedAreas.size && !(p.areas || (p.area ? [p.area] : [])).some((a) => selectedAreas.has(a))) return false;
       if (onlyWithJif && !p.jif) return false;
       return true;
     });

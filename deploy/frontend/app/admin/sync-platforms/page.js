@@ -2,7 +2,7 @@ import Link from 'next/link';
 import SyncPlatformsPanel from '@/components/sync-platforms-panel';
 
 export const metadata = {
-  title: 'Sync WOS/Scopus | Nulley',
+  title: 'Sync WOS/Scopus | Investigación-EIC',
 };
 
 export default function SyncPlatformsPage() {

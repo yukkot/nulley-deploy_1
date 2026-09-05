@@ -127,7 +127,7 @@ export default function EditResearcherAreaPage() {
 
   return (
     <section className="page-stack">
-      <section className="section-block" style={{ maxWidth: '560px' }}>
+      <section className="section-block">
         <div className="section-heading">
           <div>
             <p className="eyebrow">Admin</p>
@@ -135,8 +135,11 @@ export default function EditResearcherAreaPage() {
           </div>
         </div>
 
-        {/* Assign area */}
-        <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        {/* TOP ROW: Assign + Create side by side */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', alignItems: 'start' }}>
+
+          {/* Assign area */}
+          <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Assign academic unit to a researcher</h2>
 
           <label style={labelStyle}>
@@ -184,8 +187,8 @@ export default function EditResearcherAreaPage() {
           </button>
         </div>
 
-        {/* Create area */}
-        <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.5rem' }}>
+        {/* Create area — right column */}
+        <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Create new academic unit</h2>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <input
@@ -212,8 +215,10 @@ export default function EditResearcherAreaPage() {
           )}
         </div>
 
-        {/* Delete areas */}
-        <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.5rem' }}>
+        </div>{/* end top grid */}
+
+        {/* Existing areas — full width below */}
+        <div className="panel-card panel-card--wide" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.5rem' }}>
           <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Existing academic units</h2>
           {areas.length === 0 ? (
             <p style={{ color: 'var(--muted)', margin: 0 }}>No academic units yet. Create one above.</p>

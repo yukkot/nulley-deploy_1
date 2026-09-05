@@ -2,217 +2,264 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { fetchAPI, fetchAPIStrict } from '@/lib/fetch-api';
+import { usePlatforms } from '@/lib/use-platforms';
 
-function extractErrorMessage(err) {
+function extractError(err) {
   if (!err) return 'Unknown error.';
   if (typeof err.message === 'string') return err.message;
   if (typeof err.message === 'object' && err.message?.message) return err.message.message;
   return String(err);
 }
 
-export default function ManageResearcherProfilesPage() {
+export default function ManageResearchersPage() {
+  const { platforms } = usePlatforms();
   const [researchers, setResearchers] = useState([]);
-  const [platforms, setPlatforms] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [selectedId, setSelectedId] = useState('');
-  const [platformId, setPlatformId] = useState('');
-  const [externalId, setExternalId] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [deletingProfileId, setDeletingProfileId] = useState('');
-  const [confirmDeleteId, setConfirmDeleteId] = useState('');
-  const [msg, setMsg] = useState(null);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [profiles, setProfiles] = useState([{ platformId: '', externalId: '' }]);
+  const [creating, setCreating] = useState(false);
+  const [createMsg, setCreateMsg] = useState(null);
+
+  const [deleteId, setDeleteId] = useState('');
+  const [confirmText, setConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteMsg, setDeleteMsg] = useState(null);
 
   const loadData = useCallback(async () => {
-    const [rs, ps] = await Promise.all([fetchAPI('/researchers'), fetchAPI('/platforms')]);
+    const rs = await fetchAPI('/researchers');
     setResearchers(Array.isArray(rs) ? rs : []);
-    setPlatforms(Array.isArray(ps) ? ps : []);
     setLoading(false);
   }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  function handleSelectResearcher(id) {
-    setSelectedId(id);
-    setMsg(null);
-    setPlatformId('');
-    setExternalId('');
-    setConfirmDeleteId('');
+  function addProfile() {
+    setProfiles((prev) => [...prev, { platformId: '', externalId: '' }]);
   }
 
-  const selectedResearcher = researchers.find((r) => r.id === selectedId);
-  const currentProfiles = selectedResearcher?.profiles || [];
+  function removeProfile(idx) {
+    setProfiles((prev) => prev.filter((_, i) => i !== idx));
+  }
 
-  async function handleAddProfile() {
-    if (!selectedId || !platformId || !externalId.trim()) return;
-    setSaving(true);
-    setMsg(null);
+  function updateProfile(idx, field, value) {
+    setProfiles((prev) => prev.map((p, i) => i === idx ? { ...p, [field]: value } : p));
+  }
+
+  async function handleCreate(e) {
+    e.preventDefault();
+    if (!firstName.trim() || !lastName.trim()) {
+      setCreateMsg({ type: 'error', text: 'First name and last name are required.' });
+      return;
+    }
+    setCreating(true);
+    setCreateMsg(null);
     try {
-      const created = await fetchAPIStrict('/researcher-profiles', {
+      const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const token = window.localStorage.getItem('nulley_admin_token');
+      const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+
+      const res = await fetch(`${base}/researchers`, {
         method: 'POST',
-        body: JSON.stringify({
-          researcherId: selectedId,
-          platformId,
-          externalId: externalId.trim(),
-        }),
+        headers,
+        body: JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim() }),
       });
-      const platform = platforms.find((p) => p.id === platformId) || null;
-      const createdWithPlatform = { ...created, platform };
-      setResearchers((prev) => prev.map((r) =>
-        r.id === selectedId ? { ...r, profiles: [...(r.profiles || []), createdWithPlatform] } : r
-      ));
-      setExternalId('');
-      setPlatformId('');
-      setMsg({ type: 'success', text: `Profile "${created.externalId}" added successfully.` });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(Array.isArray(d.message) ? d.message.join(', ') : (d.message || `Error ${res.status}`));
+      }
+      const researcher = await res.json();
+
+      const validProfiles = profiles.filter((p) => p.platformId && p.externalId.trim());
+      for (const p of validProfiles) {
+        await fetchAPIStrict('/researcher-profiles', {
+          method: 'POST',
+          body: JSON.stringify({ researcherId: researcher.id, platformId: p.platformId, externalId: p.externalId.trim() }),
+        });
+      }
+
+      setResearchers((prev) => [...prev, researcher].sort((a, b) => a.lastName.localeCompare(b.lastName)));
+      setFirstName('');
+      setLastName('');
+      setProfiles([{ platformId: '', externalId: '' }]);
+      setCreateMsg({
+        type: 'success',
+        text: `Researcher "${researcher.firstName} ${researcher.lastName}" created successfully${validProfiles.length > 0 ? ` with ${validProfiles.length} profile(s).` : '.'}`,
+      });
     } catch (err) {
-      setMsg({ type: 'error', text: extractErrorMessage(err) });
+      setCreateMsg({ type: 'error', text: extractError(err) });
     } finally {
-      setSaving(false);
+      setCreating(false);
     }
   }
 
-  async function handleDeleteProfile(profileId) {
-    setDeletingProfileId(profileId);
-    setMsg(null);
+  const selectedResearcher = researchers.find((r) => r.id === deleteId);
+  const selectedFullName = selectedResearcher ? `${selectedResearcher.firstName} ${selectedResearcher.lastName}`.trim() : '';
+  const canDelete = selectedResearcher && confirmText.trim() === selectedFullName;
+
+  async function handleDelete() {
+    if (!canDelete) return;
+    setDeleting(true);
+    setDeleteMsg(null);
     try {
-      await fetchAPIStrict(`/researcher-profiles/${profileId}`, { method: 'DELETE' });
-      setResearchers((prev) => prev.map((r) =>
-        r.id === selectedId
-          ? { ...r, profiles: (r.profiles || []).filter((p) => p.id !== profileId) }
-          : r
-      ));
-      setConfirmDeleteId('');
-      setMsg({ type: 'success', text: 'Profile removed successfully.' });
+      const result = await fetchAPIStrict(`/researchers/${selectedResearcher.id}`, { method: 'DELETE' });
+      setResearchers((prev) => prev.filter((r) => r.id !== selectedResearcher.id));
+      setDeleteId('');
+      setConfirmText('');
+      setDeleteMsg({
+        type: 'success',
+        text: `"${selectedFullName}" deleted.${result.orphanedPublicationsRemoved > 0 ? ` ${result.orphanedPublicationsRemoved} publication(s) with no remaining UCN authors were also removed.` : ' No publications were removed.'}`,
+      });
     } catch (err) {
-      setMsg({ type: 'error', text: extractErrorMessage(err) });
+      setDeleteMsg({ type: 'error', text: extractError(err) });
     } finally {
-      setDeletingProfileId('');
+      setDeleting(false);
     }
   }
 
   return (
     <section className="page-stack">
-      <section className="section-block" style={{ maxWidth: '560px' }}>
+      <section className="section-block" style={{ maxWidth: '600px' }}>
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Admin</p>
-            <h1>Manage Researcher Profiles</h1>
+            <h1>Manage Researchers</h1>
           </div>
         </div>
 
-        <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Add a platform profile to a researcher</h2>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
-            Use this when a researcher is indexed under more than one ID on the same
-            platform — add the extra ID here instead of overwriting the existing one.
-          </p>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
-            Pick <strong>ORCID</strong> to register the researcher&apos;s ORCID iD: it shows up
-            as a link to their public ORCID profile on their detail page. ORCID is not
-            synchronized — only WOS and Scopus profiles are queried for publications.
-          </p>
+        {/* ADD RESEARCHER */}
+        <div className="panel-card panel-card--wide" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Add researcher</h2>
 
-          <label style={labelStyle}>
-            <span style={labelText}>Researcher</span>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div className="field-group">
+              <label className="field-label">First name *</label>
+              <input
+                className="field-input"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                placeholder="Juan"
+                disabled={creating}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label">Last name *</label>
+              <input
+                className="field-input"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                placeholder="Pérez"
+                disabled={creating}
+                onKeyDown={(e) => e.key === 'Enter' && handleCreate(e)}
+              />
+            </div>
+          </div>
+
+          <div className="field-group">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <label className="field-label" style={{ margin: 0 }}>Platform profiles <span style={{ color: 'var(--muted)', fontWeight: 400 }}>(optional)</span></label>
+              <button type="button" onClick={addProfile} style={{ fontSize: '0.8rem', padding: '0.25rem 0.6rem', borderRadius: '6px', border: '1px solid var(--border)', background: 'none', color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit' }}>
+                + Add
+              </button>
+            </div>
+
+            {profiles.map((p, idx) => (
+              <div key={idx} style={{ display: 'grid', gridTemplateColumns: '160px 1fr 32px', gap: '0.5rem', marginBottom: '0.5rem', alignItems: 'center' }}>
+                <select
+                  className="field-input"
+                  value={p.platformId}
+                  onChange={(e) => updateProfile(idx, 'platformId', e.target.value)}
+                  disabled={creating}
+                >
+                  <option value="">— Platform —</option>
+                  {platforms.map((pl) => <option key={pl.id} value={pl.id}>{pl.name}</option>)}
+                </select>
+                <input
+                  className="field-input"
+                  value={p.externalId}
+                  onChange={(e) => updateProfile(idx, 'externalId', e.target.value)}
+                  placeholder={
+                    platforms.find((pl) => pl.id === p.platformId)?.urlTemplate
+                      ? platforms.find((pl) => pl.id === p.platformId)?.urlTemplate.replace('{id}', 'ID')
+                      : 'External ID'
+                  }
+                  style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}
+                  disabled={creating}
+                />
+                {profiles.length > 1 && (
+                  <button type="button" onClick={() => removeProfile(idx)} style={{ border: '1px solid var(--border)', borderRadius: '6px', background: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '1rem', padding: '0.2rem 0.4rem', fontFamily: 'inherit' }}>×</button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {createMsg && (
+            <div style={{ padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.88rem', background: createMsg.type === 'success' ? 'rgba(22,163,74,0.08)' : 'rgba(220,38,38,0.08)', border: `1px solid ${createMsg.type === 'success' ? 'rgba(22,163,74,0.3)' : 'rgba(220,38,38,0.3)'}`, color: createMsg.type === 'success' ? '#16a34a' : '#dc2626' }}>
+              {createMsg.text}
+            </div>
+          )}
+
+          <button className="btn-ucn" onClick={handleCreate} disabled={creating || !firstName.trim() || !lastName.trim()} style={{ alignSelf: 'flex-start', opacity: (creating || !firstName.trim() || !lastName.trim()) ? 0.6 : 1 }}>
+            {creating ? 'Creating...' : 'Create researcher'}
+          </button>
+        </div>
+
+        {/* DELETE RESEARCHER */}
+        <div className="panel-card panel-card--wide" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', border: '1px solid rgba(220,38,38,0.4)', marginTop: '1.5rem' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '1.1rem', color: '#dc2626' }}>Danger zone — Delete researcher</h2>
+            <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: 'var(--muted)' }}>
+              Permanently deletes the researcher, all their platform profiles, and authorship links.
+              Publications still co-authored by another UCN researcher are kept.
+              This cannot be undone.
+            </p>
+          </div>
+
+          <div className="field-group">
+            <label className="field-label">Researcher</label>
             <select
-              value={selectedId}
-              onChange={(e) => handleSelectResearcher(e.target.value)}
+              className="field-input"
+              value={deleteId}
+              onChange={(e) => { setDeleteId(e.target.value); setConfirmText(''); setDeleteMsg(null); }}
               disabled={loading}
-              style={selectStyle}
             >
               <option value="">{loading ? 'Loading...' : '— Select a researcher —'}</option>
               {researchers.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.firstName} {r.lastName}
-                </option>
+                <option key={r.id} value={r.id}>{r.firstName} {r.lastName}</option>
               ))}
             </select>
-          </label>
+          </div>
 
-          {selectedId && (
+          {selectedResearcher && (
             <>
-              {/* Current profiles with delete */}
-              <div>
-                <span style={labelText}>Current profiles</span>
-                {currentProfiles.length === 0 ? (
-                  <p style={{ margin: '0.4rem 0 0', fontSize: '0.9rem', color: 'var(--muted)' }}>
-                    No profiles registered yet.
-                  </p>
-                ) : (
-                  <ul style={{ listStyle: 'none', padding: 0, margin: '0.5rem 0 0', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                    {currentProfiles.map((p) => (
-                      <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0.75rem', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '0.88rem' }}>
-                        <span>{p.platform?.name || p.platform?.code || 'Unknown platform'}</span>
-                        <span style={{ fontFamily: 'monospace', color: 'var(--muted)', flex: 1 }}>{p.externalId}</span>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
+                <strong style={{ color: 'var(--text)' }}>{selectedFullName}</strong> has{' '}
+                {(selectedResearcher.profiles || []).length} profile(s):{' '}
+                {(selectedResearcher.profiles || []).map((p) => p.platform?.code).filter(Boolean).join(', ') || 'none'}
+              </p>
 
-                        {p.addedManually && (
-                          confirmDeleteId === p.id ? (
-                            <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-                              <span style={{ fontSize: '0.78rem', color: '#dc2626' }}>Confirm?</span>
-                              <button
-                                onClick={() => handleDeleteProfile(p.id)}
-                                disabled={deletingProfileId === p.id}
-                                style={{ fontSize: '0.78rem', padding: '3px 8px', borderRadius: '5px', border: 'none', background: '#dc2626', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', opacity: deletingProfileId === p.id ? 0.6 : 1 }}
-                              >
-                                {deletingProfileId === p.id ? '...' : 'Yes'}
-                              </button>
-                              <button
-                                onClick={() => setConfirmDeleteId('')}
-                                style={{ fontSize: '0.78rem', padding: '3px 8px', borderRadius: '5px', border: '1px solid var(--border)', background: 'none', color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit' }}
-                              >
-                                No
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => setConfirmDeleteId(p.id)}
-                              style={{ fontSize: '0.78rem', padding: '3px 8px', borderRadius: '5px', border: '1px solid rgba(239,68,68,0.4)', background: 'none', color: '#dc2626', cursor: 'pointer', fontFamily: 'inherit' }}
-                            >
-                              Remove
-                            </button>
-                          )
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              <div className="field-group">
+                <label className="field-label">Type <strong>{selectedFullName}</strong> to confirm</label>
+                <input
+                  className="field-input"
+                  value={confirmText}
+                  onChange={(e) => setConfirmText(e.target.value)}
+                  placeholder={selectedFullName}
+                />
               </div>
 
-              <label style={labelStyle}>
-                <span style={labelText}>Platform</span>
-                <select value={platformId} onChange={(e) => setPlatformId(e.target.value)} style={selectStyle}>
-                  <option value="">— Select a platform —</option>
-                  {platforms.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name} ({p.code})</option>
-                  ))}
-                </select>
-              </label>
-
-              <label style={labelStyle}>
-                <span style={labelText}>New external ID</span>
-                <input
-                  type="text"
-                  value={externalId}
-                  onChange={(e) => setExternalId(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddProfile()}
-                  placeholder="WOS P-12345 · Scopus 57221263468 · ORCID 0000-0002-1825-0097"
-                  style={{ ...selectStyle, cursor: 'text', fontFamily: 'monospace' }}
-                />
-              </label>
-
-              {msg && (
-                <p style={msgStyle(msg.type)}>
-                  {msg.type === 'success' ? '✓ ' : '⚠ '}{msg.text}
-                </p>
+              {deleteMsg && (
+                <div style={{ padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.88rem', background: deleteMsg.type === 'success' ? 'rgba(22,163,74,0.08)' : 'rgba(220,38,38,0.08)', border: `1px solid ${deleteMsg.type === 'success' ? 'rgba(22,163,74,0.3)' : 'rgba(220,38,38,0.3)'}`, color: deleteMsg.type === 'success' ? '#16a34a' : '#dc2626' }}>
+                  {deleteMsg.text}
+                </div>
               )}
 
               <button
-                onClick={handleAddProfile}
-                disabled={!platformId || !externalId.trim() || saving}
-                className="btn-ucn"
-                style={{ opacity: (!platformId || !externalId.trim() || saving) ? 0.5 : 1, alignSelf: 'flex-start' }}
+                onClick={handleDelete}
+                disabled={!canDelete || deleting}
+                style={{ padding: '0.7rem 1.2rem', borderRadius: '10px', border: 'none', backgroundColor: '#dc2626', color: '#fff', fontWeight: 700, fontSize: '0.9rem', fontFamily: 'inherit', alignSelf: 'flex-start', opacity: (!canDelete || deleting) ? 0.5 : 1, cursor: (!canDelete || deleting) ? 'not-allowed' : 'pointer' }}
               >
-                {saving ? 'Adding...' : 'Add profile'}
+                {deleting ? 'Deleting...' : `Delete ${selectedFullName}`}
               </button>
             </>
           )}
@@ -221,12 +268,3 @@ export default function ManageResearcherProfilesPage() {
     </section>
   );
 }
-
-const labelStyle = { display: 'flex', flexDirection: 'column', gap: '0.4rem' };
-const labelText = { fontSize: '0.85rem', color: 'var(--muted)' };
-const selectStyle = {
-  padding: '0.65rem 0.9rem', borderRadius: '8px', border: '1px solid var(--border)',
-  backgroundColor: 'var(--surface-panel)', color: 'var(--text)', fontSize: '0.95rem',
-  fontFamily: 'inherit', cursor: 'pointer',
-};
-const msgStyle = (type) => ({ margin: 0, fontSize: '0.88rem', color: type === 'success' ? '#16a34a' : '#dc2626' });

@@ -5,13 +5,10 @@ import { Platform } from './entities/platform.entity';
 
 @Injectable()
 export class PlatformsService implements OnModuleInit {
-  private static readonly DEFAULT_PLATFORMS: Array<{ code: string; name: string }> = [
-    { code: 'WOS', name: 'Web of Science' },
-    { code: 'SCOPUS', name: 'Scopus' },
-    // ORCID no se sincroniza: PlatformSync solo consulta perfiles WOS y
-    // SCOPUS. Existe para poder guardar el ORCID iD del investigador y
-    // enlazar a su perfil publico desde la ficha.
-    { code: 'ORCID', name: 'ORCID' },
+  private static readonly DEFAULT_PLATFORMS: Array<{ code: string; name: string; urlTemplate: string | null }> = [
+    { code: 'WOS', name: 'Web of Science', urlTemplate: 'https://www.webofscience.com/wos/author/record/{id}' },
+    { code: 'SCOPUS', name: 'Scopus', urlTemplate: 'https://www.scopus.com/authid/detail.uri?authorId={id}' },
+    { code: 'ORCID', name: 'ORCID', urlTemplate: 'https://orcid.org/{id}' },
   ];
 
   constructor(
@@ -28,6 +25,9 @@ export class PlatformsService implements OnModuleInit {
         await this.platformRepository.save(
           this.platformRepository.create(platform),
         );
+      } else if (!exists.urlTemplate && platform.urlTemplate) {
+        exists.urlTemplate = platform.urlTemplate;
+        await this.platformRepository.save(exists);
       }
     }
   }

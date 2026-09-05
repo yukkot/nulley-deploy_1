@@ -2,7 +2,7 @@ import Link from 'next/link';
 import UploadExcelForm from '@/components/upload-excel-form';
 
 export const metadata = {
-  title: 'Upload Excel | Nulley',
+  title: 'Upload Excel | Investigación-EIC',
 };
 
 export default function UploadExcelPage() {

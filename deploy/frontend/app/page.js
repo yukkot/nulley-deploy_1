@@ -2,7 +2,7 @@ import PublicationsPage from '@/components/publications-page';
 import { fetchAPI } from '@/lib/fetch-api';
 import { siteData } from '@/lib/site-data';
 
-export const metadata = { title: 'Publications | Nulley' };
+export const metadata = { title: 'Publications | Investigación-EIC' };
 
 const TONES = ['indigo', 'sky', 'rose', 'emerald', 'violet', 'amber'];
 

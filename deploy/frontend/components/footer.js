@@ -1,4 +1,3 @@
-
 const DEVELOPERS = [
   {
     name: 'Javier Catalán',
@@ -36,7 +35,7 @@ function LinkedinIcon() {
 export default function Footer() {
   return (
     <div className="footer-inner">
-      <p className="footer-eyebrow">Nulley — Academic portal</p>
+      <p className="footer-eyebrow">Investigación EIC — Academic portal</p>
       <div className="footer-devs">
         {DEVELOPERS.map((dev) => (
           <div key={dev.name} className="footer-dev">

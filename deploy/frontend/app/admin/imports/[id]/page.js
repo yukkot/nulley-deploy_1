@@ -3,7 +3,7 @@ import { fetchImportDetail } from '@/lib/imports-server';
 import { notFound } from 'next/navigation';
 
 export const metadata = {
-  title: 'Import Detail | Nulley',
+  title: 'Import Detail | Investigación-EIC',
 };
 
 function formatDate(value) {

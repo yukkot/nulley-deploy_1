@@ -9,10 +9,8 @@ import { isLoggedIn, clearToken, AUTH_EVENT } from '@/lib/auth';
 import { withBasePath } from '@/lib/base-path';
 
 const ADMIN_LINKS = [
-  { href: '/admin/create-researcher', label: 'New Researcher', title: 'Create new researcher' },
+  { href: '/admin/manage-researchers', label: 'Manage Researchers', title: 'Add, edit IDs or delete researchers' },
   { href: '/admin/edit-researcher-area', label: 'Edit Researcher Area', title: "Edit a researcher's school/area" },
-  { href: '/admin/manage-researcher-profiles', label: 'Manage Profiles', title: 'Add a WOS/Scopus profile to an existing researcher' },
-  { href: '/admin/delete-researcher', label: 'Delete Researcher', title: 'Permanently delete a researcher and their data' },
   { href: '/admin/upload-excel', label: 'Upload Excel', title: 'Upload Excel file' },
   { href: '/admin/upload-jcr', label: 'Upload JCR / SJR', title: 'Upload JCR and Scimago CSV' },
   { href: '/admin/sync-platforms', label: 'Sync WOS/Scopus', title: 'Sincronizar WOS y Scopus' },
@@ -62,7 +60,7 @@ export default function TopNav() {
         <Link className="brand" href="/" aria-label="Go to home" onClick={() => setMobileOpen(false)}>
           <span className="brand__mark">N</span>
           <span className="brand__copy">
-            <strong>Nulley</strong>
+            <strong>Investigación-EIC</strong>
             <span>Academic portal</span>
           </span>
         </Link>
@@ -123,9 +121,9 @@ export default function TopNav() {
 
           <ThemeToggle />
 
-          <div className="brand-logo" aria-label="UCN crest">
+          <a href="https://www.ucn.cl/universidad/nuestras-sedes-y-oficinas/coquimbo/" target="_blank" rel="noreferrer" className="brand-logo" aria-label="UCN Sede Coquimbo" title="UCN Sede Coquimbo">
             <img src={withBasePath("/assets/images/profile/Escudo-UCN-Logos.png")} alt="UCN crest" />
-          </div>
+          </a>
         </div>
 
         {/* Botón hamburguesa (solo visible en móvil vía CSS) */}

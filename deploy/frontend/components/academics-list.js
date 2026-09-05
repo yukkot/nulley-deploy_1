@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   exportAcademicsToExcel,
   exportUnifiedToExcel,
+  buildPlatformRowFromProfiles,
 } from '@/lib/export-excel';
 
 /**
@@ -58,7 +59,10 @@ export default function AcademicsList({
 
   function exportOne(academic) {
     const safe = academic.fullName.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-    exportAcademicsToExcel([academic], `nulley-${safe}.xlsx`);
+    // Construir platformRows desde los profiles del académico para que
+    // la hoja "Researcher IDs" muestre TODOS sus IDs dinámicamente.
+    const oneRow = buildPlatformRowFromProfiles(academic);
+    exportAcademicsToExcel([academic], `nulley-${safe}.xlsx`, oneRow ? [oneRow] : []);
   }
 
   return (

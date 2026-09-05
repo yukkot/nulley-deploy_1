@@ -3,7 +3,7 @@ import UploadJcrForm from '@/components/upload-jcr-form';
 import UploadSjrForm from '@/components/upload-sjr-form';
 
 export const metadata = {
-  title: 'Upload JCR | Nulley',
+  title: 'Upload JCR | Investigación-EIC',
 };
 
 export default function UploadJcrPage() {

@@ -14,7 +14,7 @@ const body = Manrope({
 });
 
 export const metadata = {
-  title: 'Nulley | Academic portal',
+  title: 'Investigación-EIC | Academic portal',
   description: 'Academic portal'
 };
 

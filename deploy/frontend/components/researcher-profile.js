@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { fetchAPI } from '@/lib/fetch-api';
 import { computeMetrics, dedupePublications } from '@/lib/researcher-metrics';
-import { exportAcademicsToExcel } from '@/lib/export-excel';
+import { exportAcademicsToExcel, buildPlatformRowFromProfiles } from '@/lib/export-excel';
 import SimpleChart from '@/components/simple-chart';
 import ContentCard from '@/components/content-card';
 import QuartileDonut from '@/components/quartile-donut';
@@ -187,9 +187,11 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
         <button
           onClick={() => {
             const safe = (fullName || 'academic').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+            const platformRow = buildPlatformRowFromProfiles({ fullName, profiles });
             exportAcademicsToExcel(
-              [{ id: researcherId, fullName, publications: pubs }],
+              [{ id: researcherId, fullName, publications: pubs, profiles }],
               `nulley-${safe}.xlsx`,
+              platformRow ? [platformRow] : [],
             );
           }}
           className="btn-ucn"

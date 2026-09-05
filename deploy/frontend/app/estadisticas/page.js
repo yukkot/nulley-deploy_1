@@ -2,7 +2,7 @@ import GlobalYearlyChart from '@/components/global-yearly-chart';
 import YearlyPerResearcherChart from '@/components/yearly-per-researcher-chart';
 
 export const metadata = {
-  title: 'Statistics | Nulley'
+  title: 'Statistics | Investigación-EIC'
 };
 
 export const dynamic = 'force-dynamic'; 

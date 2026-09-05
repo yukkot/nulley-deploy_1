@@ -178,7 +178,7 @@ function buildPlatformPublicationRows(allPublications) {
         'Journal': pub.journal || '',
         'Year': pub.year || '',
         'Publication date': pub.publishedDate || '',
-        'Quartile': pub.quartile || '',
+        'Quartile': platformCode === 'SCOPUS' ? (pub.sjrQuartile || '') : (pub.quartile || ''),
         'JIF': pub.jif || '',
         'Citations': pub.citedByCount || 0,
         'Platform': platformCode,
@@ -232,6 +232,7 @@ export default async function AcademicosPage() {
         area: r.area?.name || null,
         publicationCount: pubs.length,
         publications: pubs,
+        profiles: r.profiles || [],
       };
     });
 
