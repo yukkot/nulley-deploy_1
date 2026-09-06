@@ -54,14 +54,14 @@ export class ManualPublicationsService {
     if (dto.issn && !quartile) {
       const normalizedIssn = this.jcrResolver.normalizeIssn(dto.issn);
       const resolved = this.jcrResolver.resolveByIssn(dto.issn);
-      this.logger.log(`JCR lookup — ISSN: "${dto.issn}" → normalized: "${normalizedIssn}" → resolved: ${resolved ? JSON.stringify(resolved) : 'null'}`);
+      this.logger.log(`JCR lookup — ISSN: ${JSON.stringify(dto.issn)} → normalized: ${JSON.stringify(normalizedIssn)} → resolved: ${resolved ? JSON.stringify(resolved) : 'null'}`);
       if (resolved) {
         quartile = resolved.quartile;
         jif = resolved.jif;
         jcrYear = resolved.jcrYear;
       }
     } else {
-      this.logger.log(`JCR lookup skipped — issn: "${dto.issn}", quartile: "${quartile}"`);
+      this.logger.log(`JCR lookup skipped — issn: ${JSON.stringify(dto.issn)}, quartile: ${JSON.stringify(quartile)}`);
     }
 
     const pub = this.publicationRepo.create({

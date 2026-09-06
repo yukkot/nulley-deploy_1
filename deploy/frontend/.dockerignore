@@ -3,8 +3,13 @@ node_modules
 .git
 .gitignore
 .gitattributes
-.env.local
-.env.*.local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
 npm-debug.log*
 *.log
 .vscode

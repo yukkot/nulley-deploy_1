@@ -1,6 +1,19 @@
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
 
+/**
+ * Lee una variable obligatoria. Falla al arrancar si falta o viene vacía, en
+ * vez de caer a un valor por defecto: un fallback como postgres/postgres
+ * convierte un error de configuración ruidoso en una conexión silenciosa con
+ * la cuenta superusuario más conocida del ecosistema.
+ */
+const required = (configService: ConfigService, key: string): string => {
+  const value = configService.get<string>(key);
+  if (!value) {
+    throw new Error(`${key} is required and must not be empty`);
+  }
+  return value;
+};
 
 export const postgresConfig = (
   configService: ConfigService,
@@ -15,9 +28,9 @@ export const postgresConfig = (
     type: 'postgres',
     host: configService.get<string>('POSTGRES_HOST', 'localhost'),
     port: configService.get<number>('POSTGRES_PORT', 5432),
-    username: configService.get<string>('POSTGRES_USER', 'postgres'),
-    password: configService.get<string>('POSTGRES_PASSWORD', 'postgres'),
-    database: configService.get<string>('POSTGRES_DB', 'research_publications'),
+    username: required(configService, 'POSTGRES_USER'),
+    password: required(configService, 'POSTGRES_PASSWORD'),
+    database: required(configService, 'POSTGRES_DB'),
     autoLoadEntities: true,
     synchronize,
     logging: false,

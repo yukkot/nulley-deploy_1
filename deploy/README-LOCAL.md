@@ -12,7 +12,9 @@ así que los dos pueden convivir prendidos.
 | Mongo    | `localhost:27018` | 27017 |
 | nginx    | apagado (profile `proxy`) | 6000 |
 
-Admin: **admin / admin123**
+Admin: el usuario y la contraseña que hayas puesto en tu `.env` local.
+Genera el hash con `node generate-password-hash.js 'TU_PASSWORD'` desde
+`backend/`. No uses la misma contraseña que en producción.
 
 Sin `BASE_PATH` ni `API_GLOBAL_PREFIX`: la app vive en la raíz y el navegador
 pega directo al backend, sin pasar por nginx.
@@ -65,5 +67,7 @@ cd frontend && npm install && npm run dev         # :3000
 - Los cuartiles y el JIF salen **solo** del JSON del JCR (`POST /upload/jcr`).
   El CSV de Scimago no se usa: `SjrResolverService` no está inyectado en
   ninguna parte, aunque el log diga "SJR Resolver ready".
-- Las API keys de WOS y Scopus se copiaron del `.env` del despliegue real y
-  funcionan desde cualquier red (no hace falta VPN de la UCN).
+- Las API keys de WOS y Scopus son credenciales de pago atribuidas a la
+  institución y con cuota medida. Usa claves de desarrollo propias si el
+  proveedor las emite; si no, no las dejes en el `.env` local y sáltate el
+  sync desde la máquina de desarrollo.

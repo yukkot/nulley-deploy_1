@@ -3,7 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
-import { JwtAuthGuard } from './guards/jwt.auth.guard';
+import { JwtAuthGuard, JWT_ISSUER } from './guards/jwt.auth.guard';
 
 /**
  * @Global hace que los providers exportados (JwtService vía JwtModule, y el
@@ -17,10 +17,22 @@ import { JwtAuthGuard } from './guards/jwt.auth.guard';
     ConfigModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: config.get<string>('JWT_EXPIRES_IN') || '8h' },
-      }),
+      useFactory: (config: ConfigService) => {
+        // Sin esta comprobación la app arranca igual con JWT_SECRET vacío y
+        // solo revienta con un 500 opaco al primer login.
+        const secret = config.get<string>('JWT_SECRET');
+        if (!secret || secret.length < 32) {
+          throw new Error('JWT_SECRET is required and must be at least 32 characters');
+        }
+        return {
+          secret,
+          signOptions: {
+            expiresIn: config.get<string>('JWT_EXPIRES_IN') || '8h',
+            algorithm: 'HS256' as const,
+            issuer: JWT_ISSUER,
+          },
+        };
+      },
     } as any),
   ],
   controllers: [AuthController],

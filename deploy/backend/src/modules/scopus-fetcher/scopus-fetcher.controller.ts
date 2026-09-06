@@ -1,4 +1,12 @@
-import { Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ScopusFetcherService } from './scopus-fetcher.service';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 
@@ -8,12 +16,18 @@ export class ScopusFetcherController {
   constructor(private readonly scopusFetcherService: ScopusFetcherService) {}
 
   /**
-   * GET /scopus-fetcher/test/:scopusAuthorId
-   * Example:
-   *   curl http://localhost:3000/scopus-fetcher/test/57221263468
+   * GET /scopus-fetcher/test/:scopusAuthorId — PROTEGIDO.
+   *
+   * Consume la cuota de la API de Elsevier, así que no puede quedar pública.
+   * El id se interpola en AU-ID(...), de modo que sin validar el formato se
+   * pueden inyectar operadores y forzar un barrido completo del índice.
    */
   @Get('test/:scopusAuthorId')
+  @UseGuards(JwtAuthGuard)
   test(@Param('scopusAuthorId') scopusAuthorId: string) {
+    if (!/^\d{1,20}$/.test(scopusAuthorId)) {
+      throw new BadRequestException('Invalid Scopus author ID');
+    }
     return this.scopusFetcherService.testByExternalId(scopusAuthorId);
   }
 
