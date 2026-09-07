@@ -18,6 +18,10 @@ ARG BASE_PATH=""
 ENV BASE_PATH=$BASE_PATH
 ENV NEXT_PUBLIC_BASE_PATH=$BASE_PATH
 
+# Site key pública del captcha del login. Vacía = captcha desactivado.
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=""
+ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
+
 RUN npm run build
 
 # ---------- Stage 2: runtime ----------

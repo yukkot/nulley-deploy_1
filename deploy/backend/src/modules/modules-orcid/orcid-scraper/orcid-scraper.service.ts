@@ -18,7 +18,7 @@ export class OrcidScraperService {
   constructor(private readonly httpService: HttpService) {}
 
   async getAcademicByName(academicName: string) {
-    this.logger.log(`Searching ORCID by name: ${academicName}`);
+    this.logger.log(`Searching ORCID by name: ${JSON.stringify(academicName)}`);
 
     try {
       const searchUrl = `${this.ORCID_API_URL}/expanded-search/?q=${encodeURIComponent(academicName)}`;

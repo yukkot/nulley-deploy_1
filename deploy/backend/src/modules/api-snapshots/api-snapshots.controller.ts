@@ -1,7 +1,18 @@
-import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiSnapshotsService } from './api-snapshots.service';
+import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 
+// Devuelve rawResponse: el JSON sin filtrar de Clarivate y Elsevier, que es
+// data licenciada y no redistribuible. Todo el controlador va detrás del guard.
 @Controller('api-snapshots')
+@UseGuards(JwtAuthGuard)
 export class ApiSnapshotsController {
   constructor(private readonly apiSnapshotsService: ApiSnapshotsService) {}
 

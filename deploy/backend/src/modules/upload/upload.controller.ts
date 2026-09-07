@@ -15,6 +15,14 @@ import { PublicationDetailsService } from '../publication-details/publication-de
 import { SjrResolverService } from '../sjr-resolver/sjr-resolver.service';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 
+/**
+ * Multer usa memoryStorage, así que el archivo entero se carga en el heap del
+ * proceso ANTES de que corran las validaciones de MIME y extensión. Sin tope,
+ * una sola subida grande (o unas pocas en paralelo) tumban el contenedor.
+ * 25 MB deja margen sobre el CSV de Scimago, que ronda los 11 MB.
+ */
+const UPLOAD_LIMITS = { fileSize: 25 * 1024 * 1024, files: 1, fields: 10 };
+
 @Controller('upload')
 export class UploadController {
   private static readonly ACCEPTED_MIMETYPES = [
@@ -39,7 +47,7 @@ export class UploadController {
   /** POST /upload/excel — PROTEGIDO. multipart/form-data con campo "file". */
   @Post('excel')
   @UseGuards(JwtAuthGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: UPLOAD_LIMITS }))
   async uploadExcel(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException('No file received under field "file"');
@@ -57,7 +65,7 @@ export class UploadController {
   /** POST /upload/jcr?year=2025 — PROTEGIDO. multipart/form-data con campo "file" (JSON). */
   @Post('jcr')
   @UseGuards(JwtAuthGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: UPLOAD_LIMITS }))
   async uploadJcr(
     @UploadedFile() file: Express.Multer.File,
     @Query('year') year?: string,
@@ -86,7 +94,7 @@ export class UploadController {
   /** POST /upload/sjr — PROTEGIDO. multipart/form-data con campo "file" (CSV de Scimago). */
   @Post('sjr')
   @UseGuards(JwtAuthGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: UPLOAD_LIMITS }))
   async uploadSjr(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException('No file received under field "file"');

@@ -1,7 +1,11 @@
-import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, UseGuards } from '@nestjs/common';
 import { ImportsService } from './imports.service';
+import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 
+// Devuelve rawRows: el contenido literal del Excel institucional que sube el
+// admin. Todo el controlador va detrás del guard.
 @Controller('imports')
+@UseGuards(JwtAuthGuard)
 export class ImportsController {
   constructor(private readonly importsService: ImportsService) {}
 

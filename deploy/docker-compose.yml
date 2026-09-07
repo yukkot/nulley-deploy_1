@@ -1,3 +1,10 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+    compress: "true"
+
 services:
   postgres:
     image: postgres:16
@@ -9,6 +16,10 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
@@ -19,10 +30,33 @@ services:
     image: mongo:7
     container_name: nulley-mongo
     restart: unless-stopped
+    # Sin --auth mongo acepta conexiones anónimas de cualquiera que alcance el
+    # puerto: basta con que se comprometa un contenedor de la red para tener
+    # lectura, escritura y drop sobre research_imports.
+    command: ["--auth", "--bind_ip_all"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_INITDB_DATABASE: research_imports
     volumes:
       - mongo_data:/data/db
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - -u
+        - ${MONGO_USER}
+        - -p
+        - ${MONGO_PASSWORD}
+        - --authenticationDatabase
+        - admin
+        - --eval
+        - db.adminCommand('ping')
       interval: 10s
       timeout: 5s
       retries: 5
@@ -43,7 +77,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: 6001
-      DB_SYNCHRONIZE: "true"
+      # Se lee del .env en vez de fijarlo acá: antes el literal ganaba siempre
+      # y dejaba el interruptor documentado sin efecto, con TypeORM emitiendo
+      # DDL (ALTER/DROP) contra el esquema vivo en cada arranque.
+      DB_SYNCHRONIZE: ${DB_SYNCHRONIZE:-false}
       API_GLOBAL_PREFIX: ${API_GLOBAL_PREFIX:-}
       # --- PostgreSQL: el host es el NOMBRE del servicio en esta red ---
       POSTGRES_HOST: postgres
@@ -52,19 +89,32 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       # --- MongoDB ---
-      MONGO_URI: mongodb://mongo:27017/research_imports
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/research_imports?authSource=admin
       # --- Autenticación admin / JWT ---
       ADMIN_USER: ${ADMIN_USER}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      # --- Captcha del login (Cloudflare Turnstile) ---
+      # Si va vacía, el backend acepta logins sin captcha y lo avisa en el log.
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      TURNSTILE_CHECK_REMOTE_IP: ${TURNSTILE_CHECK_REMOTE_IP:-false}
       # --- APIs externas ---
       WOS_API_KEY: ${WOS_API_KEY}
       SCOPUS_API_KEY: ${SCOPUS_API_KEY}
       # --- CORS: dominio(s) público(s) del frontend, separados por coma ---
       FRONTEND_URL: ${FRONTEND_URL}
+      # Saltos de proxy en los que confiar para resolver la IP real del cliente
+      # (nginx local + el proxy TLS institucional). Ver main.ts.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-2}
     volumes:
       - ./data:/app/data:ro
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://localhost:6001/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
       interval: 15s
@@ -79,6 +129,10 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
         BASE_PATH: ${BASE_PATH:-}
+        # La site key de Turnstile es pública, pero Next la inyecta en tiempo
+        # de BUILD: si cambia, hay que reconstruir la imagen del frontend
+        # (docker compose build frontend), no basta con reiniciar.
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
     container_name: nulley-frontend
     restart: unless-stopped
     depends_on:
@@ -87,6 +141,12 @@ services:
       NODE_ENV: production
       PORT: 6000
       API_URL_INTERNAL: ${API_URL_INTERNAL:-http://backend:6001}
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
 
   nginx:
     image: nginx:1.27-alpine
@@ -97,8 +157,21 @@ services:
       - backend
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    mem_limit: 128m
     ports:
-      - "6000:6000"
+      # Si el proxy TLS institucional corre en este mismo host, poner
+      # NGINX_BIND=127.0.0.1 en el .env para que el puerto no quede accesible
+      # desde fuera: acá se sirve HTTP plano, incluido el POST del login.
+      - "${NGINX_BIND:-0.0.0.0}:6000:6000"
 
 volumes:
   postgres_data:

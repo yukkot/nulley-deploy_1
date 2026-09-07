@@ -8,6 +8,15 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // Sin esto Express no rellena req.ips, y el ThrottlerGuard termina usando la
+  // IP del contenedor de nginx como clave: todos los clientes comparten un
+  // mismo cupo, así que uno solo puede agotar el límite global o bloquear el
+  // login del admin. Se confía en un número acotado de saltos (nginx local +
+  // el proxy TLS institucional), nunca en `true`, que dejaría al cliente
+  // falsear su propia IP vía X-Forwarded-For.
+  const expressApp = app.getHttpAdapter().getInstance();
+  expressApp.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 2));
+
   // Cabeceras de seguridad HTTP estándar (XSS, sniffing, etc.).
   app.use(helmet());
 

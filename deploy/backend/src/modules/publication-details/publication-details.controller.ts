@@ -3,6 +3,7 @@ import { PublicationDetailsService } from './publication-details.service';
 import { ScopusFetcherService } from '../scopus-fetcher/scopus-fetcher.service';
 import { WosFetcherService } from '../wos-fetcher/wos-fetcher.service';
 import { SjrResolverService } from '../sjr-resolver/sjr-resolver.service';
+import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 
 @Controller('publication-details')
@@ -55,7 +56,18 @@ export class PublicationDetailsController {
     return this.publicationDetailsService.findByResearcher(researcherId);
   }
 
+  /**
+   * POST /publication-details/rebuild-from-snapshots — PROTEGIDO.
+   *
+   * Hace TRUNCATE de publication_details y publication_authorships antes de
+   * reprocesar los snapshots de Mongo, así que borra el dataset completo si
+   * algo sale mal a mitad de camino. Además del guard lleva un límite propio
+   * de 2 ejecuciones por hora: es una operación pesada y no hay motivo para
+   * dispararla en ráfaga.
+   */
   @Post('rebuild-from-snapshots')
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { ttl: 3600000, limit: 2 } })
   async rebuildFromSnapshots() {
     const reset = await this.publicationDetailsService.resetAll();
     const scopus = await this.scopusFetcherService.reprocessAllSnapshots();

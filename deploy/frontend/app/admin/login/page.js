@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { login } from '@/lib/auth';
+import TurnstileWidget, { captchaEnabled } from '@/components/turnstile-widget';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -12,6 +13,12 @@ export default function AdminLoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Token que entrega Turnstile al resolver el desafío. Se manda al backend
+  // junto con las credenciales y es de un solo uso: tras cada intento hay que
+  // pedir uno nuevo reseteando el widget (de ahí el contador captchaReset).
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
+
   const [expiredNotice, setExpiredNotice] = useState(false);
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -20,12 +27,26 @@ export default function AdminLoginPage() {
     }
   }, []);
 
+  const handleCaptchaVerify = useCallback((token) => {
+    setCaptchaToken(token);
+    setError('');
+  }, []);
+  const handleCaptchaExpire = useCallback(() => setCaptchaToken(''), []);
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+
+    // Comprobación de cortesía: el backend vuelve a verificar el token
+    // contra Cloudflare, así que saltarse esto desde la consola no sirve.
+    if (captchaEnabled && !captchaToken) {
+      setError('Please complete the human verification first.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const ok = await login(username, password);
+      const ok = await login(username, password, captchaToken);
       if (ok) {
         const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
         window.location.href = `${BASE_PATH}/admin/upload-jcr`;
@@ -36,8 +57,16 @@ export default function AdminLoginPage() {
       setError('Could not reach the server. Try again.');
     } finally {
       setSubmitting(false);
+      // Cloudflare invalida el token en cuanto se usa, con login exitoso o
+      // no: si no se resetea, el segundo intento llega con uno ya gastado.
+      setCaptchaToken('');
+      setCaptchaReset((n) => n + 1);
     }
   }
+
+  // Con captcha activo el botón queda inerte hasta que Turnstile entrega
+  // un token; sin captcha configurado, se comporta como antes.
+  const blocked = captchaEnabled && !captchaToken;
 
   return (
     <section className="page-stack">
@@ -110,7 +139,24 @@ export default function AdminLoginPage() {
             <p style={{ color: '#dc2626', fontSize: '0.85rem', margin: 0 }}>{error}</p>
           )}
 
-          <button type="submit" className="btn-ucn" disabled={submitting} style={{ marginTop: '0.5rem', opacity: submitting ? 0.6 : 1 }}>
+          {/* Verificación de Cloudflare, justo encima del botón. */}
+          <TurnstileWidget
+            onVerify={handleCaptchaVerify}
+            onExpire={handleCaptchaExpire}
+            resetSignal={captchaReset}
+          />
+
+          <button
+            type="submit"
+            className="btn-ucn"
+            disabled={submitting || blocked}
+            style={{
+              marginTop: '0.5rem',
+              opacity: submitting || blocked ? 0.6 : 1,
+              cursor: blocked ? 'not-allowed' : undefined,
+            }}
+            title={blocked ? 'Complete the human verification to continue' : undefined}
+          >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>

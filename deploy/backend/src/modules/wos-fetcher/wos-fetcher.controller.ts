@@ -1,4 +1,12 @@
-import { Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { WosFetcherService } from './wos-fetcher.service';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 
@@ -7,12 +15,19 @@ export class WosFetcherController {
   constructor(private readonly wosFetcherService: WosFetcherService) {}
 
   /**
-   * GET /wos-fetcher/test/:researcherId
-   * Example:
-   *   curl http://localhost:3000/wos-fetcher/test/
+   * GET /wos-fetcher/test/:researcherId — PROTEGIDO.
+   *
+   * Consume la cuota de la API de Clarivate, así que no puede quedar pública.
+   * El id además se interpola en la query de búsqueda (AI=...), de modo que
+   * sin validar el formato se pueden inyectar operadores y forzar un barrido
+   * completo del índice.
    */
   @Get('test/:researcherId')
+  @UseGuards(JwtAuthGuard)
   test(@Param('researcherId') researcherId: string) {
+    if (!/^[A-Za-z0-9-]{1,32}$/.test(researcherId)) {
+      throw new BadRequestException('Invalid WOS researcher ID');
+    }
     return this.wosFetcherService.testByExternalId(researcherId);
   }
 

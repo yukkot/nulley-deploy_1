@@ -15,7 +15,9 @@ if (!password) {
   process.exit(1);
 }
 
-const SALT_ROUNDS = 10;
+// 12 es la recomendación actual de OWASP para login interactivo; 10 era el
+// valor por defecto de bcrypt y ya quedó corto.
+const SALT_ROUNDS = 12;
 bcrypt.hash(password, SALT_ROUNDS).then((hash) => {
   console.log('\nHash generado (cópialo a ADMIN_PASSWORD_HASH en tu .env):\n');
   console.log(hash);
