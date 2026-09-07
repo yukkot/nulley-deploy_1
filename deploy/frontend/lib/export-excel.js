@@ -86,8 +86,8 @@ function buildRows(academics) {
       'Academic': a.fullName,
       'Total publications': total,
       'Total citations': citations,
-      '% in Q1 (JCR)': (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4) > 0 ? +(qJcr.Q1 / (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4)).toFixed(4) : 0,
-      '% in Q1 (SJR)': (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4) > 0 ? +(qSjr.Q1 / (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4)).toFixed(4) : 0,
+      '% in Q1 (JCR)': (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4) > 0 ? Math.round((qJcr.Q1 / (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4)) * 100) : 0,
+      '% in Q1 (SJR)': (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4) > 0 ? Math.round((qSjr.Q1 / (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4)) * 100) : 0,
       'Average JIF': jifCount > 0 ? +(jifSum / jifCount).toFixed(2) : '',
       'JCR Q1': qJcr.Q1, 'JCR Q2': qJcr.Q2, 'JCR Q3': qJcr.Q3, 'JCR Q4': qJcr.Q4,
       'SJR Q1': qSjr.Q1, 'SJR Q2': qSjr.Q2, 'SJR Q3': qSjr.Q3, 'SJR Q4': qSjr.Q4,
@@ -104,17 +104,6 @@ export function exportAcademicsToExcel(academics, filename = 'nulley-academics.x
   const wb = XLSX.utils.book_new();
 
   const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
-  // Aplicar formato de porcentaje a las columnas % in Q1
-  if (summaryRows.length > 0) {
-    const cols = Object.keys(summaryRows[0]);
-    const jcrCol = cols.indexOf('% in Q1 (JCR)');
-    const sjrCol = cols.indexOf('% in Q1 (SJR)');
-    const colLetter = (i) => String.fromCharCode(65 + i);
-    for (let row = 2; row <= summaryRows.length + 1; row++) {
-      if (jcrCol >= 0) { const cell = summarySheet[`${colLetter(jcrCol)}${row}`]; if (cell) cell.z = '0.0%'; }
-      if (sjrCol >= 0) { const cell = summarySheet[`${colLetter(sjrCol)}${row}`]; if (cell) cell.z = '0.0%'; }
-    }
-  }
   XLSX.utils.book_append_sheet(wb, summarySheet, 'Summary');
 
   const pubSheet = XLSX.utils.json_to_sheet(pubRows);

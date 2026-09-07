@@ -9,6 +9,7 @@ export class PlatformsService implements OnModuleInit {
     { code: 'WOS', name: 'Web of Science', urlTemplate: 'https://www.webofscience.com/wos/author/record/{id}' },
     { code: 'SCOPUS', name: 'Scopus', urlTemplate: 'https://www.scopus.com/authid/detail.uri?authorId={id}' },
     { code: 'ORCID', name: 'ORCID', urlTemplate: 'https://orcid.org/{id}' },
+    { code: 'GSCHOLAR', name: 'Google Scholar', urlTemplate: 'https://scholar.google.com/citations?user={id}' },
   ];
 
   constructor(

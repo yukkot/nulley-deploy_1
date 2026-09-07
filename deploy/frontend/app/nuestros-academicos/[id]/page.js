@@ -21,6 +21,8 @@ function authorProfileUrl(code, externalId, urlTemplate) {
       return `https://www.scopus.com/authid/detail.uri?authorId=${externalId}`;
     case 'ORCID':
       return `https://orcid.org/${externalId}`;
+    case 'GSCHOLAR':
+      return `https://scholar.google.com/citations?user=${externalId}`;
     default:
       return null;
   }

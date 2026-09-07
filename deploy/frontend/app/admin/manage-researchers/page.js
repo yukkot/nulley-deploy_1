@@ -29,10 +29,11 @@ function extractIdFromInput(raw, urlTemplate) {
 function idPlaceholder(urlTemplate, code) {
   if (!urlTemplate) return 'External ID';
   switch ((code || '').toUpperCase()) {
-    case 'WOS':    return 'e.g. AAP-2834-2021';
-    case 'SCOPUS': return 'e.g. 57221263468';
-    case 'ORCID':  return 'e.g. 0000-0001-2345-6789';
-    default:       return 'ID only';
+    case 'WOS':      return 'e.g. AAP-2834-2021';
+    case 'SCOPUS':   return 'e.g. 57221263468';
+    case 'ORCID':    return 'e.g. 0000-0001-2345-6789';
+    case 'GSCHOLAR': return 'e.g. 4bahYMkAAAAJ';
+    default:         return 'ID only';
   }
 }
 
@@ -52,6 +53,10 @@ function validateId(id, code) {
     case 'ORCID':
       if (!/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(clean))
         return 'ORCID must follow the format XXXX-XXXX-XXXX-XXXX (e.g. 0000-0001-2345-6789).';
+      break;
+    case 'GSCHOLAR':
+      if (!/^[A-Za-z0-9_-]{8,20}$/.test(clean))
+        return 'Google Scholar ID must be 8–20 alphanumeric characters (e.g. 4bahYMkAAAAJ).';
       break;
   }
   return null;

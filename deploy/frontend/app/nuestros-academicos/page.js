@@ -128,10 +128,22 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
       const wosEarlyAccessByYear = Object.fromEntries(specialByPlatform.get('WOS') || new Map());
       const scopusInPressByYear = Object.fromEntries(specialByPlatform.get('SCOPUS') || new Map());
 
+      // IDs extra — cualquier plataforma que no sea WOS ni SCOPUS
+      const extraIds = {};
+      for (const p of (r.profiles || [])) {
+        const code = (p.platform?.code || '').toUpperCase();
+        if (code === 'WOS' || code === 'SCOPUS' || !p.externalId) continue;
+        const key = `${p.platform?.name || code} ID`;
+        extraIds[key] = extraIds[key]
+          ? `${extraIds[key]} ; ${p.externalId}`
+          : p.externalId;
+      }
+
       return {
         fullName: `${r.firstName} ${r.lastName}`.trim(),
         wosId: platformIds('WOS'),
         scopusId: platformIds('SCOPUS'),
+        ...extraIds,
         wosByYear,
         scopusByYear,
         wosTotal,
