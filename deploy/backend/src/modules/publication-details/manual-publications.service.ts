@@ -108,6 +108,19 @@ export class ManualPublicationsService {
       );
     }
 
+    // Los campos que vengan en el PATCH pasan por las mismas comprobaciones
+    // de formato que en create; antes se escribían tal cual.
+    if (dto.title !== undefined && !dto.title.trim()) {
+      throw new BadRequestException('Title is required.');
+    }
+    if (
+      dto.year !== undefined &&
+      (dto.year < 1900 || dto.year > new Date().getFullYear() + 1)
+    ) {
+      throw new BadRequestException('Year must be a valid value.');
+    }
+    this.validateOptionalFields(dto);
+
     // Si cambia el DOI, verificar que no exista en otra publicación
     if (dto.doi !== undefined && dto.doi !== pub.doi) {
       if (dto.doi) {
@@ -223,7 +236,10 @@ export class ManualPublicationsService {
     const results: Array<CreateManualPublicationDto & { key: string }> = [];
 
     // Regex para extraer entradas @tipo{key, ...}
-    const entryRegex = /@(\w+)\s*\{\s*([^,]+),([^@]*)\}/gs;
+    // La clave excluye llaves ([^,{}]) para que un texto malformado no la
+    // haga barrer entradas enteras buscando la coma, que es lo que volvía el
+    // parseo cuadrático sobre entradas sin cerrar.
+    const entryRegex = /@(\w+)\s*\{\s*([^,{}]+),([^@]*)\}/gs;
     let match: RegExpExecArray | null;
 
     while ((match = entryRegex.exec(text)) !== null) {
@@ -339,6 +355,14 @@ export class ManualPublicationsService {
         'You must associate at least one UCN researcher to the publication.',
       );
     }
+    this.validateOptionalFields(dto);
+  }
+
+  /** Comprobaciones de formato de los campos opcionales, compartidas por
+   *  create() y update(). */
+  private validateOptionalFields(
+    dto: Partial<CreateManualPublicationDto>,
+  ): void {
     if (dto.issn && !/^\d{4}-\d{3}[\dX]$/.test(dto.issn.trim())) {
       throw new BadRequestException('ISSN must follow the format XXXX-XXXX (e.g. 1062-7391).');
     }

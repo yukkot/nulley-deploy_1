@@ -95,6 +95,10 @@ services:
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      # --- Captcha del login (Cloudflare Turnstile) ---
+      # Si va vacía, el backend acepta logins sin captcha y lo avisa en el log.
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      TURNSTILE_CHECK_REMOTE_IP: ${TURNSTILE_CHECK_REMOTE_IP:-false}
       # --- APIs externas ---
       WOS_API_KEY: ${WOS_API_KEY}
       SCOPUS_API_KEY: ${SCOPUS_API_KEY}
@@ -125,6 +129,10 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
         BASE_PATH: ${BASE_PATH:-}
+        # La site key de Turnstile es pública, pero Next la inyecta en tiempo
+        # de BUILD: si cambia, hay que reconstruir la imagen del frontend
+        # (docker compose build frontend), no basta con reiniciar.
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
     container_name: nulley-frontend
     restart: unless-stopped
     depends_on:

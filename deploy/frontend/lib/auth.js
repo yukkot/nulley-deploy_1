@@ -29,12 +29,17 @@ export function isLoggedIn() {
 export { AUTH_EVENT };
 
 // Llama al backend para iniciar sesión. Devuelve true si fue exitoso.
-export async function login(username, password) {
+// `captchaToken` es el token de Cloudflare Turnstile; se omite del cuerpo si
+// viene vacío, porque el ValidationPipe del backend corre con
+// forbidNonWhitelisted y un campo presente pero inválido devolvería 400.
+export async function login(username, password, captchaToken = '') {
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
   const res = await fetch(`${API_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify(
+      captchaToken ? { username, password, captchaToken } : { username, password },
+    ),
   });
   if (!res.ok) return false;
   const data = await res.json();

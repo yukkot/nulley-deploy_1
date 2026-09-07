@@ -13,6 +13,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import { ManualPublicationsService } from './manual-publications.service';
 import {
   CreateManualPublicationDto,
+  ImportBibtexDto,
+  ParseBibtexDto,
   UpdateManualPublicationDto,
 } from './dto/create-manual-publication.dto';
 
@@ -53,24 +55,14 @@ export class ManualPublicationsController {
   /** POST /publication-details/manual/bibtex — Importa desde BibTeX (admin) */
   @Post('bibtex')
   @UseGuards(JwtAuthGuard)
-  createFromBibtex(
-    @Body()
-    body: {
-      bibtex: string;
-      mappings: Array<{
-        bibtexKey: string;
-        researcherId: string;
-        authorPosition: number | null;
-      }>;
-    },
-  ) {
+  createFromBibtex(@Body() body: ImportBibtexDto) {
     return this.manualService.createFromBibtex(body.bibtex, body.mappings ?? []);
   }
 
   /** POST /publication-details/manual/parse-bibtex — Solo parsea, no guarda (admin) */
   @Post('parse-bibtex')
   @UseGuards(JwtAuthGuard)
-  parseBibtex(@Body() body: { bibtex: string }) {
+  parseBibtex(@Body() body: ParseBibtexDto) {
     return this.manualService.parseBibtex(body.bibtex);
   }
 }

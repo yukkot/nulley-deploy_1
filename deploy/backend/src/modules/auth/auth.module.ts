@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtAuthGuard, JWT_ISSUER } from './guards/jwt.auth.guard';
+import { TurnstileService } from './turnstile.service';
 
 /**
  * @Global hace que los providers exportados (JwtService vía JwtModule, y el
@@ -36,7 +37,7 @@ import { JwtAuthGuard, JWT_ISSUER } from './guards/jwt.auth.guard';
     } as any),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard],
+  providers: [AuthService, JwtAuthGuard, TurnstileService],
   exports: [JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { LoginDto } from './dto/login.dto';
+import { TurnstileService } from './turnstile.service';
 
 @Injectable()
 export class AuthService {
@@ -11,6 +12,7 @@ export class AuthService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly turnstileService: TurnstileService,
   ) {}
 
   /**
@@ -25,6 +27,10 @@ export class AuthService {
     ip?: string,
     userAgent?: string,
   ): Promise<{ accessToken: string }> {
+    // Primero el captcha: frena el tráfico automatizado antes de gastar un
+    // bcrypt por intento y antes de que el endpoint pueda usarse como oráculo.
+    await this.turnstileService.assertHuman(dto.captchaToken, ip);
+
     const adminUser = this.configService.get<string>('ADMIN_USER');
     const adminHash = this.configService.get<string>('ADMIN_PASSWORD_HASH');
 
