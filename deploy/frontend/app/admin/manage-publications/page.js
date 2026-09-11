@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import QuartilePills from '@/components/quartile-pills';
 import Link from 'next/link';
 import { fetchAPI, fetchAPIStrict } from '@/lib/fetch-api';
 
@@ -308,11 +309,7 @@ export default function ManagePublicationsPage() {
                       <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 7px', borderRadius: '4px', background: 'rgba(59,130,246,0.12)', color: '#2563eb', border: '1px solid rgba(59,130,246,0.3)', letterSpacing: '0.04em' }}>
                         MANUAL · {pub.manualSource?.toUpperCase() ?? 'FORM'}
                       </span>
-                      {pub.quartile && (
-                        <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 7px', borderRadius: '4px', background: 'rgba(22,163,74,0.1)', color: '#16a34a', border: '1px solid rgba(22,163,74,0.3)' }}>
-                          {pub.quartile}
-                        </span>
-                      )}
+                      <QuartilePills quartile={pub.quartile} sjrQuartile={pub.sjrQuartile} size="sm" />
                     </div>
                     <p style={{ margin: '0 0 0.2rem', fontWeight: 600, fontSize: '0.92rem', lineHeight: 1.4 }}>
                       {pub.title}

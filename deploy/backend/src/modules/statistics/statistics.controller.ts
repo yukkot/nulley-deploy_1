@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { StatisticsService } from './statistics.service';
  
 import { IsArray, IsUUID, ArrayMinSize } from 'class-validator';
@@ -21,13 +21,16 @@ export class StatisticsController {
   }
 
   /**
-   * GET /statistics/yearly-per-researcher
+   * GET /statistics/yearly-per-researcher?platform=ALL|WOS|SCOPUS
    * → Publications per year per researcher (deduplicated across platforms,
    *   counts each paper once even if co-authored by multiple UCN people).
+   *
+   * `platform` restringe el conteo a las publicaciones indexadas en esa
+   * plataforma. Ausente o ALL cuenta todas. Un valor desconocido es 400.
    */
   @Get('yearly-per-researcher')
-  yearlyPerResearcher() {
-    return this.statisticsService.getYearlyPublicationsPerResearcher();
+  yearlyPerResearcher(@Query('platform') platform?: string) {
+    return this.statisticsService.getYearlyPublicationsPerResearcher(platform);
   }
 
   /**

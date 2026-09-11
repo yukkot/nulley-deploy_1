@@ -53,15 +53,18 @@ async function computeGlobalAverage() {
       }
     }
 
-    let sumPubs = 0, sumCitations = 0, sumQ1Pct = 0, counted = 0;
+    let sumPubs = 0, sumCitations = 0, sumQ1Pct = 0, sumSjrQ1Pct = 0, counted = 0;
     for (const pubs of byResearcher.values()) {
       const total = pubs.length;
       if (total === 0) continue;
       const citations = pubs.reduce((s, p) => s + (p.citedByCount || 0), 0);
+      // Los dos rankings por separado, nunca mezclados en un solo %Q1.
       const q1 = pubs.filter((p) => p.quartile === 'Q1').length;
+      const sjrQ1 = pubs.filter((p) => p.sjrQuartile === 'Q1').length;
       sumPubs += total;
       sumCitations += citations;
       sumQ1Pct += (q1 / total) * 100;
+      sumSjrQ1Pct += (sjrQ1 / total) * 100;
       counted += 1;
     }
 
@@ -70,6 +73,7 @@ async function computeGlobalAverage() {
       avgPubs: sumPubs / counted,
       avgCitations: sumCitations / counted,
       q1Pct: Math.round(sumQ1Pct / counted),
+      sjrQ1Pct: Math.round(sumSjrQ1Pct / counted),
     };
   } catch {
     return null;

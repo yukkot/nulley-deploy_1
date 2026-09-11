@@ -5,6 +5,7 @@ import { useYearlyPerResearcher } from '@/lib/use-statistics';
 import { fetchAPI } from '@/lib/fetch-api';
 import SimpleChart from '@/components/simple-chart';
 import ContentCard from '@/components/content-card';
+import QuartilePills from '@/components/quartile-pills';
 
 const TONES = ['indigo', 'sky', 'rose', 'emerald', 'violet', 'amber'];
 const PLATFORM_LABELS = {
@@ -13,15 +14,36 @@ const PLATFORM_LABELS = {
   ORCID: 'View on ORCID →',
 };
 
-const QUARTILE_COLORS = {
-  Q1: { bg: 'rgba(34,197,94,0.15)', text: '#16a34a', border: 'rgba(34,197,94,0.4)' },
-  Q2: { bg: 'rgba(59,130,246,0.15)', text: '#2563eb', border: 'rgba(59,130,246,0.4)' },
-  Q3: { bg: 'rgba(245,158,11,0.15)', text: '#d97706', border: 'rgba(245,158,11,0.4)' },
-  Q4: { bg: 'rgba(239,68,68,0.15)', text: '#dc2626', border: 'rgba(239,68,68,0.4)' },
+// Vistas disponibles en el selector de plataforma. ALL = sin filtrar.
+const PLATFORMS = ['ALL', 'WOS', 'SCOPUS'];
+
+const PLATFORM_TITLES = {
+  ALL: 'Every publication, deduplicated across platforms',
+  WOS: 'Only publications indexed in Web of Science',
+  SCOPUS: 'Only publications indexed in Scopus',
 };
 
-function getPlatformUrl(pub) {
-  const source = pub.sources?.[0];
+/**
+ * La fuente que representa a la publicacion en la vista actual.
+ *
+ * Un paper indexado en las dos plataformas tiene las dos en `sources`. Con un
+ * filtro activo se muestra la que el usuario esta mirando, para que el badge y
+ * el enlace no digan "WoS" en la vista de Scopus. Sin filtro se mantiene el
+ * comportamiento de siempre: la primera fuente.
+ */
+function pickSource(pub, preferredPlatform = null) {
+  const sources = pub.sources || [];
+  if (preferredPlatform && preferredPlatform !== 'ALL') {
+    const match = sources.find(
+      (s) => (s.platform || '').toUpperCase() === preferredPlatform,
+    );
+    if (match) return match;
+  }
+  return sources[0];
+}
+
+function getPlatformUrl(pub, preferredPlatform = null) {
+  const source = pickSource(pub, preferredPlatform);
   const platform = (source?.platform || pub.authorships?.[0]?.discoveredVia || '').toUpperCase();
   const extId = source?.externalPublicationId;
   if (platform === 'WOS' && extId) return `https://www.webofscience.com/wos/woscc/full-record/${extId}`;
@@ -31,8 +53,8 @@ function getPlatformUrl(pub) {
   return null;
 }
 
-function mapToCard(pub, index) {
-  const platform = (pub.sources?.[0]?.platform || pub.authorships?.[0]?.discoveredVia || '').toUpperCase();
+function mapToCard(pub, index, preferredPlatform = null) {
+  const platform = (pickSource(pub, preferredPlatform)?.platform || pub.authorships?.[0]?.discoveredVia || '').toUpperCase();
   const researcher = pub.authorships?.[0]?.profile?.researcher;
   const owner = researcher ? `${researcher.firstName} ${researcher.lastName}`.trim() : '';
   return {
@@ -45,19 +67,18 @@ function mapToCard(pub, index) {
     summary: pub.journal || 'Academic publication',
     stat: pub.citedByCount > 0 ? `${pub.citedByCount} cites` : '',
     tone: TONES[index % TONES.length],
-    paperUrl: getPlatformUrl(pub),
+    paperUrl: getPlatformUrl(pub, preferredPlatform),
     paperLabel: PLATFORM_LABELS[platform] || 'View paper →',
     quartile: pub.quartile || null,
+    sjrQuartile: pub.sjrQuartile || null,
     jif: pub.jif || null,
   };
 }
 
 // Fila de la vista en lista
-function PublicationRow({ pub }) {
-  const platform = (pub.sources?.[0]?.platform || '').toUpperCase();
-  const url = getPlatformUrl(pub);
-  const q = pub.quartile;
-  const qc = q ? QUARTILE_COLORS[q] : null;
+function PublicationRow({ pub, preferredPlatform = null }) {
+  const platform = (pickSource(pub, preferredPlatform)?.platform || '').toUpperCase();
+  const url = getPlatformUrl(pub, preferredPlatform);
 
   return (
     <div style={{
@@ -77,12 +98,7 @@ function PublicationRow({ pub }) {
         </p>
       </div>
 
-      {q && qc && (
-        <span style={{
-          fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
-          backgroundColor: qc.bg, color: qc.text, border: `1px solid ${qc.border}`,
-        }}>{q}</span>
-      )}
+      <QuartilePills quartile={pub.quartile} sjrQuartile={pub.sjrQuartile} size="sm" />
       {pub.jif && (
         <span style={{
           fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px',
@@ -102,8 +118,16 @@ function PublicationRow({ pub }) {
 }
 
 export default function YearlyPerResearcherChart() {
-  const { data, loading, error } = useYearlyPerResearcher();
-  const [selectedResearcherIndex, setSelectedResearcherIndex] = useState(0);
+  // Vista de plataforma: ALL | WOS | SCOPUS. Va primero porque el hook
+  // depende de ella — cambiarla vuelve a pedir la serie al backend, que es
+  // quien filtra y deduplica (ver StatisticsService.dedupedCte).
+  const [platform, setPlatform] = useState('ALL');
+  const { data, loading, error } = useYearlyPerResearcher(platform);
+
+  // El investigador se guarda por id, no por índice: al cambiar de plataforma
+  // la lista se acorta (los que no publican ahí desaparecen) y un índice
+  // apuntaría a otra persona.
+  const [selected, setSelected] = useState(null); // { id, name }
   const [theme, setTheme] = useState('dark');
 
   const [selectedYear, setSelectedYear] = useState(null);
@@ -142,29 +166,38 @@ export default function YearlyPerResearcherChart() {
     return () => observer.disconnect();
   }, []);
 
+  // El detalle abierto pertenece a un investigador y a una plataforma: si
+  // cambia cualquiera de los dos, deja de corresponder con lo que se ve.
   useEffect(() => {
     setSelectedYear(null);
     setYearPubsRaw([]);
-  }, [selectedResearcherIndex]);
+  }, [selected, platform]);
 
-  if (loading) return <p>Loading per-researcher statistics...</p>;
-  if (error) return <p style={{ color: '#dc2626' }}>❌ Error: {error}</p>;
-  if (!data || data.length === 0) return <p>No data available</p>;
+  const researchers = (data || []).map((r, i) => ({
+    id: r.researcherId || r.id || `idx-${i}`,
+    name: r.fullName || r.researcher || `Researcher ${i + 1}`,
+    series: r,
+  }));
 
-  const selectedResearcher = data[selectedResearcherIndex];
-  if (!selectedResearcher) return <p>Select a researcher</p>;
+  // Si el investigador elegido no publica en la plataforma activa, no
+  // desaparece ni salta a otro en silencio: se queda seleccionado y el panel
+  // explica por qué está vacío.
+  const active = selected || researchers[0] || null;
+  const activeSeries = researchers.find((r) => r.id === active?.id)?.series || null;
+  const missingInPlatform = !!active && !activeSeries;
 
-  const researcherName =
-    selectedResearcher.fullName || selectedResearcher.researcher || `Researcher ${selectedResearcherIndex + 1}`;
-  const researcherId = selectedResearcher.researcherId || selectedResearcher.id || null;
+  const researcherName = active?.name || '';
+  const researcherId = active?.id || null;
 
-  const allYears = new Set();
-  selectedResearcher.points?.forEach((point) => allYears.add(point.year));
-  const sortedYears = Array.from(allYears).sort((a, b) => a - b);
-  const counts = sortedYears.map((year) => {
-    const point = selectedResearcher.points?.find((p) => p.year === year);
-    return point?.count ?? 0;
-  });
+  const sortedYears = Array.from(
+    new Set((activeSeries?.points || []).map((p) => p.year)),
+  ).sort((a, b) => a - b);
+  const counts = sortedYears.map(
+    (year) => activeSeries?.points?.find((p) => p.year === year)?.count ?? 0,
+  );
+  const hasData = sortedYears.length > 0;
+
+  const platformLabel = platform === 'WOS' ? 'Web of Science' : platform === 'SCOPUS' ? 'Scopus' : '';
 
   async function handleBarClick({ label }) {
     const year = parseInt(label, 10);
@@ -173,7 +206,10 @@ export default function YearlyPerResearcherChart() {
     setPubsLoading(true);
     setYearPubsRaw([]);
     try {
-      const all = await fetchAPI(`/publication-details/researcher/${researcherId}`);
+      // Mismo filtro que el gráfico, y aplicado en el backend antes de
+      // deduplicar: así el listado cuadra siempre con la altura de la barra.
+      const query = platform !== 'ALL' ? `?platform=${encodeURIComponent(platform)}` : '';
+      const all = await fetchAPI(`/publication-details/researcher/${researcherId}${query}`);
       const ofYear = Array.isArray(all) ? all.filter((p) => p.year === year) : [];
       setYearPubsRaw(ofYear);
     } catch {
@@ -183,26 +219,50 @@ export default function YearlyPerResearcherChart() {
     }
   }
 
-  const hasData = sortedYears.length > 0 && selectedResearcher.points?.length > 0;
-
   return (
     <div className="researcher-chart-panel">
-      <div style={{ marginBottom: '1.5rem' }}>
+      {/* Selector de investigador + vista de plataforma. Se renderizan
+          siempre, incluso mientras carga o si la plataforma no devuelve nada:
+          si no, el usuario se quedaría sin forma de volver a ALL. */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: '12px', flexWrap: 'wrap', marginBottom: '1.5rem',
+      }}>
         <select
-          value={selectedResearcherIndex}
-          onChange={(e) => setSelectedResearcherIndex(parseInt(e.target.value, 10))}
+          value={active?.id || ''}
+          onChange={(e) => {
+            const next =
+              researchers.find((r) => r.id === e.target.value) ||
+              (active?.id === e.target.value ? active : null);
+            setSelected(next ? { id: next.id, name: next.name } : null);
+          }}
           style={selectStyle}
+          disabled={researchers.length === 0 && !missingInPlatform}
         >
-          {data.map((researcher, index) => {
-            const name = researcher.fullName || researcher.researcher || `Researcher ${index + 1}`;
-            return <option key={index} value={index}>{name}</option>;
-          })}
+          {missingInPlatform && <option value={active.id}>{active.name}</option>}
+          {researchers.map((r) => (
+            <option key={r.id} value={r.id}>{r.name}</option>
+          ))}
         </select>
+
+        <PlatformToggle value={platform} onChange={setPlatform} />
       </div>
 
-      {!hasData ? (
+      {loading ? (
+        <p style={{ color: 'var(--muted)' }}>Loading per-researcher statistics...</p>
+      ) : error ? (
+        <p style={{ color: '#dc2626' }}>❌ Error: {error}</p>
+      ) : !active ? (
         <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
-          No publication data for {researcherName}
+          {platform === 'ALL'
+            ? 'No data available'
+            : `No publications indexed in ${platformLabel} yet.`}
+        </p>
+      ) : !hasData ? (
+        <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
+          {platform === 'ALL'
+            ? `No publication data for ${researcherName}`
+            : `${researcherName} has no publications indexed in ${platformLabel}.`}
         </p>
       ) : (
         <>
@@ -213,14 +273,15 @@ export default function YearlyPerResearcherChart() {
             onBarClick={handleBarClick}
           />
           <p style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.5rem' }}>
-            Click a bar to see that year's publications
+            Click a bar to see that year&apos;s publications
+            {platform !== 'ALL' && ` — showing ${platformLabel} only`}
           </p>
 
           {selectedYear !== null && (
             <div style={{ marginTop: '2rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', gap: '12px', flexWrap: 'wrap' }}>
                 <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text)' }}>
-                  {researcherName}'s publications in {selectedYear}
+                  {researcherName}&apos;s publications in {selectedYear}
                   {!pubsLoading && (
                     <span style={{ fontSize: '0.85rem', color: 'var(--muted)', marginLeft: '8px' }}>
                       ({yearPubsRaw.length})
@@ -269,7 +330,7 @@ export default function YearlyPerResearcherChart() {
               ) : viewMode === 'cards' ? (
                 <div className="cards-grid">
                   {yearPubsRaw.map((pub, i) => (
-                    <ContentCard key={i} {...mapToCard(pub, i)} />
+                    <ContentCard key={i} {...mapToCard(pub, i, platform)} />
                   ))}
                 </div>
               ) : (
@@ -278,7 +339,7 @@ export default function YearlyPerResearcherChart() {
                   backgroundColor: 'var(--surface-panel)', overflow: 'hidden',
                 }}>
                   {yearPubsRaw.map((pub, i) => (
-                    <PublicationRow key={i} pub={pub} />
+                    <PublicationRow key={i} pub={pub} preferredPlatform={platform} />
                   ))}
                 </div>
               )}
@@ -288,6 +349,42 @@ export default function YearlyPerResearcherChart() {
       )}
     </div>
   );
+}
+
+// Mismo lenguaje visual que los toggles JCR/SCOPUS de la ficha del académico.
+function PlatformToggle({ value, onChange }) {
+  return (
+    <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }} role="group" aria-label="Platform">
+      {PLATFORMS.map((p) => (
+        <button
+          key={p}
+          type="button"
+          onClick={() => onChange(p)}
+          aria-pressed={value === p}
+          title={PLATFORM_TITLES[p]}
+          style={platformToggleStyle(value === p)}
+        >
+          {p}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function platformToggleStyle(active) {
+  return {
+    fontSize: '0.72rem',
+    fontWeight: active ? 700 : 500,
+    letterSpacing: '0.02em',
+    padding: '5px 12px',
+    borderRadius: '999px',
+    border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+    backgroundColor: active ? 'var(--accent)' : 'var(--surface-panel)',
+    color: active ? '#fff' : 'var(--muted)',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    transition: 'all 0.12s',
+  };
 }
 
 function viewToggleStyle(active) {

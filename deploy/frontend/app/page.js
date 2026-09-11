@@ -74,6 +74,7 @@ function mapPublicationToCard(pub, index) {
     paperUrl: getPlatformUrl(pub),
     paperLabel: PLATFORM_LABELS[platform] || 'View paper →',
     quartile: pub.quartile || null,
+    sjrQuartile: pub.sjrQuartile || null,
     jif: pub.jif || null,
   };
 }

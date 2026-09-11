@@ -29,6 +29,7 @@ const MOCK_RESEARCHERS = mockStats.yearlyPerResearcher.map((r, i) => ({
   publicationsCoAuthoredWithOtherUcn: Math.round(r.points.reduce((s, p) => s + p.count, 0) * 0.35),
   citationsLost: Math.round(r.points.reduce((s, p) => s + p.count, 0) * 18.4),
   quartileDistributionLost: { Q1: 3, Q2: 2, Q3: 1, Q4: 1, none: 2 },
+  sjrQuartileDistributionLost: { Q1: 4, Q2: 2, Q3: 1, Q4: 0, none: 2 },
   yearlyImpactLost: r.points.map((p) => ({
     year: p.year,
     publications: Math.round(p.count * 0.65),
@@ -109,6 +110,22 @@ function buildAccumulatedDatasets(chartLabels, chartValues, impactsMap, isDark, 
   }];
 }
 
+// Una fila de badges por ranking de cuartiles.
+function QuartileRow({ label, counts }) {
+  const c = counts || {};
+  if (!(c.Q1 || c.Q2 || c.Q3 || c.Q4 || c.none)) return null;
+  return (
+    <div style={{ marginTop: '0.5rem' }}>
+      <p style={{ fontSize: '0.75rem', color: 'var(--muted)', marginBottom: '6px' }}>{label}</p>
+      <QuartileBadge label="Q1" count={c.Q1} />
+      <QuartileBadge label="Q2" count={c.Q2} />
+      <QuartileBadge label="Q3" count={c.Q3} />
+      <QuartileBadge label="Q4" count={c.Q4} />
+      {c.none > 0 && <QuartileBadge label="S/C" count={c.none} />}
+    </div>
+  );
+}
+
 function QuartileBadge({ label, count }) {
   if (!count) return null;
   return (
@@ -127,17 +144,22 @@ function AccumulatedPanel({ impactsMap, globalTotal, groupImpact, isMock }) {
     ?? impacts.reduce((s, i) => s + i.publicationsExclusiveToHim, 0);
   const citationsLost  = groupImpact?.citationsLost
     ?? impacts.reduce((s, i) => s + i.citationsLost, 0);
-  const quartileLostSrc = groupImpact?.quartileDistributionLost
-    ?? impacts.reduce((acc, i) => {
-        const qi = i.quartileDistributionLost || {};
-        return { Q1: acc.Q1+(qi.Q1||0), Q2: acc.Q2+(qi.Q2||0), Q3: acc.Q3+(qi.Q3||0), Q4: acc.Q4+(qi.Q4||0), none: acc.none+(qi.none||0) };
-      }, { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 });
+  // Los dos rankings por separado: una revista puede ser Q1 en JCR y Q2 en SJR,
+  // asi que no hay un "el cuartil" que mostrar.
+  const sumQuartiles = (key) => impacts.reduce((acc, i) => {
+    const qi = i[key] || {};
+    return { Q1: acc.Q1+(qi.Q1||0), Q2: acc.Q2+(qi.Q2||0), Q3: acc.Q3+(qi.Q3||0), Q4: acc.Q4+(qi.Q4||0), none: acc.none+(qi.none||0) };
+  }, { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 });
+
+  const quartileLostSrc = groupImpact?.quartileDistributionLost ?? sumQuartiles('quartileDistributionLost');
+  const sjrQuartileLostSrc = groupImpact?.sjrQuartileDistributionLost ?? sumQuartiles('sjrQuartileDistributionLost');
 
   // "System total" = total real del gráfico (sin doble conteo)
   const totalPubs   = groupImpact?.totalInSystem ?? globalTotal;
   const remaining   = groupImpact?.publicationsSurvive ?? Math.max(0, totalPubs - totalLost);
   const exclusivePct = totalPubs > 0 ? Math.round((totalLost / totalPubs) * 100) : 0;
   const q = quartileLostSrc;
+  const qSjr = sjrQuartileLostSrc;
 
   const cardStyle   = { background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.75rem 1rem' };
   const lbl         = { fontSize: '0.75rem', color: 'var(--muted)', marginBottom: '2px' };
@@ -173,16 +195,8 @@ function AccumulatedPanel({ impactsMap, globalTotal, groupImpact, isMock }) {
         </div>
       </div>
 
-      {(q.Q1 || q.Q2 || q.Q3 || q.Q4 || q.none) ? (
-        <div>
-          <p style={{ ...lbl, marginBottom: '6px' }}>Papers lost by quartile</p>
-          <QuartileBadge label="Q1" count={q.Q1} />
-          <QuartileBadge label="Q2" count={q.Q2} />
-          <QuartileBadge label="Q3" count={q.Q3} />
-          <QuartileBadge label="Q4" count={q.Q4} />
-          {q.none > 0 && <QuartileBadge label="S/C" count={q.none} />}
-        </div>
-      ) : null}
+      <QuartileRow label="Papers lost by quartile — WOS (JCR)" counts={q} />
+      <QuartileRow label="Papers lost by quartile — Scopus (SJR)" counts={qSjr} />
     </div>
   );
 }

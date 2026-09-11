@@ -56,11 +56,11 @@ function buildRows(academics) {
 
     for (const p of pubs) {
       const plat = platformOf(p);
-      if (plat === 'SCOPUS') {
-        if (p.sjrQuartile && qSjr[p.sjrQuartile] !== undefined) qSjr[p.sjrQuartile] += 1;
-      } else {
-        if (p.quartile && qJcr[p.quartile] !== undefined) qJcr[p.quartile] += 1;
-      }
+      // Los dos cuartiles se cuentan siempre. Antes se elegia uno segun la
+      // plataforma de origen, y eso escondia el cuartil JCR de un paper que
+      // habia llegado por Scopus (y al reves), aunque la revista lo tuviera.
+      if (p.quartile && qJcr[p.quartile] !== undefined) qJcr[p.quartile] += 1;
+      if (p.sjrQuartile && qSjr[p.sjrQuartile] !== undefined) qSjr[p.sjrQuartile] += 1;
       const jifNum = parseFloat(p.jif);
       if (!Number.isNaN(jifNum)) { jifSum += jifNum; jifCount += 1; }
 
@@ -72,8 +72,8 @@ function buildRows(academics) {
         'Journal': p.journal || '',
         'Year': p.year || '',
         'Publication date': p.publishedDate || '',
-        'Quartile (JCR)': plat === 'SCOPUS' ? '' : (p.quartile || ''),
-        'Quartile (SJR)': plat === 'SCOPUS' ? (p.sjrQuartile || '') : '',
+        'Quartile (WOS/JCR)': p.quartile || '',
+        'Quartile (Scopus/SJR)': p.sjrQuartile || '',
         'JIF': p.jif || '',
         'Citations': p.citedByCount || 0,
         'Platform': plat,
@@ -86,8 +86,8 @@ function buildRows(academics) {
       'Academic': a.fullName,
       'Total publications': total,
       'Total citations': citations,
-      '% in Q1 (JCR)': (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4) > 0 ? Math.round((qJcr.Q1 / (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4)) * 100) : 0,
-      '% in Q1 (SJR)': (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4) > 0 ? Math.round((qSjr.Q1 / (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4)) * 100) : 0,
+      '% in Q1 (WOS/JCR)': (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4) > 0 ? Math.round((qJcr.Q1 / (qJcr.Q1 + qJcr.Q2 + qJcr.Q3 + qJcr.Q4)) * 100) : 0,
+      '% in Q1 (Scopus/SJR)': (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4) > 0 ? Math.round((qSjr.Q1 / (qSjr.Q1 + qSjr.Q2 + qSjr.Q3 + qSjr.Q4)) * 100) : 0,
       'Average JIF': jifCount > 0 ? +(jifSum / jifCount).toFixed(2) : '',
       'JCR Q1': qJcr.Q1, 'JCR Q2': qJcr.Q2, 'JCR Q3': qJcr.Q3, 'JCR Q4': qJcr.Q4,
       'SJR Q1': qSjr.Q1, 'SJR Q2': qSjr.Q2, 'SJR Q3': qSjr.Q3, 'SJR Q4': qSjr.Q4,
@@ -244,7 +244,7 @@ export function exportPlatformYearSummaryToExcel(
 /**
  * `wosRows` / `scopusRows`: [{
  *   Academic, Title, Journal, Year, 'Publication date',
- *   Quartile, JIF, Citations, Platform, DOI,
+ *   'Quartile (WOS/JCR)', 'Quartile (Scopus/SJR)', JIF, Citations, Platform, DOI,
  * }]
  */
 export function exportPublicationsByPlatformToExcel(
@@ -260,7 +260,8 @@ export function exportPublicationsByPlatformToExcel(
     { wch: 32 }, // Journal
     { wch: 8 },  // Year
     { wch: 16 }, // Publication date
-    { wch: 10 }, // Quartile
+    { wch: 17 }, // Quartile (WOS/JCR)
+    { wch: 19 }, // Quartile (Scopus/SJR)
     { wch: 8 },  // JIF
     { wch: 10 }, // Citations
     { wch: 10 }, // Platform
@@ -299,7 +300,8 @@ const PUB_COL_WIDTHS = [
   { wch: 32 }, // Journal
   { wch: 8 },  // Year
   { wch: 16 }, // Publication date
-  { wch: 10 }, // Quartile
+  { wch: 17 }, // Quartile (WOS/JCR)
+  { wch: 19 }, // Quartile (Scopus/SJR)
   { wch: 8 },  // JIF
   { wch: 10 }, // Citations
   { wch: 10 }, // Platform

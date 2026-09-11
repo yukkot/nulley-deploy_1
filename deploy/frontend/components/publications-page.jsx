@@ -1,16 +1,11 @@
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
+import QuartilePills, { QUARTILE_COLORS } from '@/components/quartile-pills';
 import ContentCard from '@/components/content-card';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30];
 
-const QUARTILE_COLORS = {
-  Q1: { text: '#16a34a', border: 'rgba(34,197,94,0.5)', bg: 'rgba(34,197,94,0.12)' },
-  Q2: { text: '#2563eb', border: 'rgba(59,130,246,0.5)', bg: 'rgba(59,130,246,0.12)' },
-  Q3: { text: '#d97706', border: 'rgba(245,158,11,0.5)', bg: 'rgba(245,158,11,0.12)' },
-  Q4: { text: '#dc2626', border: 'rgba(239,68,68,0.5)', bg: 'rgba(239,68,68,0.12)' },
-};
 
 export default function PublicationsPage({ publications, isMock }) {
   const [selectedOwners, setSelectedOwners] = useState(new Set());
@@ -62,7 +57,13 @@ export default function PublicationsPage({ publications, isMock }) {
     return publications.filter((p) => {
       if (q && !(p.title || '').toLowerCase().includes(q)) return false;
       if (selectedOwners.size && !(p.owners || [p.owner]).some((o) => selectedOwners.has(o))) return false;
-      if (selectedQuartiles.size && !selectedQuartiles.has(p.quartile)) return false;
+      // Se muestran los dos cuartiles, asi que el filtro acepta cualquiera de
+      // los dos: un paper con la pill "Scopus Q1" tiene que salir al filtrar Q1.
+      if (
+        selectedQuartiles.size &&
+        !selectedQuartiles.has(p.quartile) &&
+        !selectedQuartiles.has(p.sjrQuartile)
+      ) return false;
       if (selectedPlatforms.size && !selectedPlatforms.has(p.platform)) return false;
       if (selectedYears.size && !selectedYears.has(p.year)) return false;
       if (selectedAreas.size && !(p.areas || (p.area ? [p.area] : [])).some((a) => selectedAreas.has(a))) return false;
@@ -464,8 +465,6 @@ function viewToggleStyle(active) {
 
 // Fila compacta en la vista de lista. Recibe el item ya mapeado a card.
 function PublicationListRow({ item }) {
-  const q = item.quartile;
-  const qc = q ? QUARTILE_COLORS[q] : null;
   const platform = (item.badge || '').toUpperCase();
   const platformLabel = platform === 'WOS' ? 'WoS' : platform === 'SCOPUS' ? 'Scopus' : platform;
 
@@ -484,9 +483,7 @@ function PublicationListRow({ item }) {
         </p>
       </div>
 
-      {q && qc && (
-        <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', backgroundColor: qc.bg, color: qc.text, border: `1px solid ${qc.border}` }}>{q}</span>
-      )}
+      <QuartilePills quartile={item.quartile} sjrQuartile={item.sjrQuartile} size="sm" />
       {item.jif && (
         <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', backgroundColor: 'var(--surface-panel)', color: 'var(--text)', border: '1px solid var(--border)' }}>JIF {item.jif}</span>
       )}

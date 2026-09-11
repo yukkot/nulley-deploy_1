@@ -7,6 +7,7 @@ import { JcrResolverService } from '../jcr-resolver/jcr-resolver.service';
 import { SjrResolverService } from '../sjr-resolver/sjr-resolver.service';
 import { UpsertPublicationDetailInput } from './dto/upsert-publication-detail.dto';
 import { dedupeByPriority } from './dedupe.util';
+import { resolvePlatformFilter } from './platform-filter.util';
 
 @Injectable()
 export class PublicationDetailsService {
@@ -226,12 +227,33 @@ export class PublicationDetailsService {
     return null;
   }
 
-  async findByResearcher(researcherId: string): Promise<PublicationDetail[]> {
-    const pubs = await this.publicationRepository
+  /**
+   * `platform` (ALL | WOS | SCOPUS) restringe el resultado a las
+   * publicaciones indexadas en esa plataforma. Igual que en el CTE de
+   * estadísticas, el filtro va ANTES de deduplicar: si no, un paper que
+   * quedó como dos filas y perdió la dedup contra la de WOS desaparecería
+   * de la vista de Scopus, y el listado ya no cuadraría con el conteo de la
+   * barra del gráfico.
+   */
+  async findByResearcher(
+    researcherId: string,
+    platform?: string | null,
+  ): Promise<PublicationDetail[]> {
+    const platformFilter = resolvePlatformFilter(platform);
+
+    const query = this.publicationRepository
       .createQueryBuilder('pd')
       .innerJoin('pd.authorships', 'auth')
       .innerJoin('auth.profile', 'profile')
-      .where('profile.researcher_id = :researcherId', { researcherId })
+      .where('profile.researcher_id = :researcherId', { researcherId });
+
+    if (platformFilter) {
+      query.andWhere('pd.sources @> CAST(:platformFilter AS jsonb)', {
+        platformFilter,
+      });
+    }
+
+    const pubs = await query
       .leftJoinAndSelect('pd.authorships', 'a2')
       .leftJoinAndSelect('a2.profile', 'p2')
       .leftJoinAndSelect('p2.researcher', 'r2')

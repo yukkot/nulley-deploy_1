@@ -3,8 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Researcher } from '../researchers/entities/researcher.entity';
 import { PublicationDetail } from '../publication-details/entities/publication-detail.entity';
-import { CounterfactualImpact, ResearcherYearlySeries, YearlyPublicationPoint } from './dto/chart.dto';
+import { CounterfactualImpact, QuartileDistribution, ResearcherYearlySeries, YearlyPublicationPoint } from './dto/chart.dto';
 import { dedupeByPriority } from '../publication-details/dedupe.util';
+import { resolvePlatformFilter } from '../publication-details/platform-filter.util';
 
 @Injectable()
 export class StatisticsService {
@@ -15,7 +16,26 @@ export class StatisticsService {
     private readonly researcherRepository: Repository<Researcher>,
   ) {}
 
-  private static readonly DEDUPED_CTE = `
+  /**
+   * CTE de deduplicación, opcionalmente restringida a una plataforma.
+   *
+   * El filtro se aplica ANTES de deduplicar, y el orden importa: si un mismo
+   * paper quedó como dos filas (sin DOI, mismo título y año), la dedup se
+   * queda con la de WOS por prioridad de fuente. Filtrando después, ese paper
+   * desaparecería de la vista de Scopus aunque Scopus sí lo indexe. Filtrando
+   * antes, cada vista deduplica dentro de su propio universo y el paper
+   * aparece en las dos, que es lo que el usuario espera ver.
+   *
+   * Devuelve también los parámetros para `query(sql, params)`: el fragmento
+   * jsonb va como bind param, nunca interpolado en el SQL.
+   */
+  private static dedupedCte(platform?: string | null): {
+    cte: string;
+    params: string[];
+  } {
+    const filter = resolvePlatformFilter(platform);
+    return {
+      cte: `
     WITH ranked AS (
       SELECT pd.*,
         GREATEST(
@@ -29,17 +49,24 @@ export class StatisticsService {
           ELSE 'ty:' || regexp_replace(lower(pd.title), '[^a-z0-9]', '', 'g') || '|' || pd.year
         END AS dedupe_key
       FROM publication_details pd
+      ${filter ? 'WHERE pd.sources @> $1::jsonb' : ''}
     ),
     deduped AS (
       SELECT DISTINCT ON (dedupe_key) *
       FROM ranked
       ORDER BY dedupe_key, source_rank DESC, "citedByCount" DESC
     )
-  `;
+  `,
+      params: filter ? [filter] : [],
+    };
+  }
 
-  async getYearlyPublicationsPerResearcher(): Promise<ResearcherYearlySeries[]> {
+  async getYearlyPublicationsPerResearcher(
+    platform?: string | null,
+  ): Promise<ResearcherYearlySeries[]> {
+    const { cte, params } = StatisticsService.dedupedCte(platform);
     const sql = `
-      ${StatisticsService.DEDUPED_CTE}
+      ${cte}
       SELECT
         researcher.id          AS "researcherId",
         researcher."firstName" AS "firstName",
@@ -53,7 +80,7 @@ export class StatisticsService {
       GROUP BY researcher.id, researcher."firstName", researcher."lastName", d.year
       ORDER BY researcher."lastName" ASC, d.year ASC
     `;
-    const rows = (await this.publicationRepository.query(sql)) as Array<{
+    const rows = (await this.publicationRepository.query(sql, params)) as Array<{
       researcherId: string; firstName: string; lastName: string; year: string; total: string;
     }>;
 
@@ -72,8 +99,9 @@ export class StatisticsService {
   }
 
   async getGlobalYearlyTotals(): Promise<YearlyPublicationPoint[]> {
+    const { cte } = StatisticsService.dedupedCte();
     const sql = `
-      ${StatisticsService.DEDUPED_CTE}
+      ${cte}
       SELECT d.year AS "year", COUNT(*) AS "total"
       FROM deduped d
       GROUP BY d.year
@@ -103,7 +131,10 @@ export class StatisticsService {
     const publications = dedupeByPriority(raw);
 
     const collaboratorsMap = new Map<string, { researcherId: string; fullName: string; sharedPapers: number }>();
-    const quartileLost = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
+    // Un acumulador por ranking: JCR y SJR son independientes y una misma
+    // publicación puede caer en cuartiles distintos en cada uno.
+    const quartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
+    const sjrQuartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
     const yearlyMap = new Map<number, { publications: number; citations: number }>();
     let exclusive = 0;
     let coAuthored = 0;
@@ -122,9 +153,8 @@ export class StatisticsService {
       if (otherUcnAuthors.size === 0) {
         exclusive += 1;
         citationsLost += pub.citedByCount;
-        const q = (pub.quartile as 'Q1' | 'Q2' | 'Q3' | 'Q4' | null) ?? null;
-        if (q) quartileLost[q] += 1;
-        else quartileLost.none += 1;
+        StatisticsService.addQuartile(quartileLost, pub.quartile);
+        StatisticsService.addQuartile(sjrQuartileLost, pub.sjrQuartile);
         const y = yearlyMap.get(pub.year) ?? { publications: 0, citations: 0 };
         y.publications += 1;
         y.citations += pub.citedByCount;
@@ -154,6 +184,7 @@ export class StatisticsService {
       publicationsCoAuthoredWithOtherUcn: coAuthored,
       citationsLost,
       quartileDistributionLost: quartileLost,
+      sjrQuartileDistributionLost: sjrQuartileLost,
       yearlyImpactLost,
       collaboratorsAffected,
     };
@@ -165,7 +196,8 @@ export class StatisticsService {
     publicationsLost: number;
     publicationsSurvive: number;
     citationsLost: number;
-    quartileDistributionLost: { Q1: number; Q2: number; Q3: number; Q4: number; none: number };
+    quartileDistributionLost: QuartileDistribution;
+    sjrQuartileDistributionLost: QuartileDistribution;
     yearlyImpactLost: Array<{ year: number; publications: number; citations: number }>;
   }> {
     const absentSet = new Set(researcherIds);
@@ -179,7 +211,8 @@ export class StatisticsService {
 
     const publications = dedupeByPriority(raw);
 
-    const quartileLost = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
+    const quartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
+    const sjrQuartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
     const yearlyMap = new Map<number, { publications: number; citations: number }>();
     let publicationsLost = 0;
     let citationsLost = 0;
@@ -197,9 +230,8 @@ export class StatisticsService {
       if (allAbsent) {
         publicationsLost += 1;
         citationsLost += pub.citedByCount ?? 0;
-        const q = (pub.quartile as 'Q1' | 'Q2' | 'Q3' | 'Q4' | null) ?? null;
-        if (q && q in quartileLost) quartileLost[q] += 1;
-        else quartileLost.none += 1;
+        StatisticsService.addQuartile(quartileLost, pub.quartile);
+        StatisticsService.addQuartile(sjrQuartileLost, pub.sjrQuartile);
         if (pub.year) {
           const y = yearlyMap.get(pub.year) ?? { publications: 0, citations: 0 };
           y.publications += 1;
@@ -221,7 +253,18 @@ export class StatisticsService {
       publicationsSurvive,
       citationsLost,
       quartileDistributionLost: quartileLost,
+      sjrQuartileDistributionLost: sjrQuartileLost,
       yearlyImpactLost,
     };
+  }
+
+  /** Suma una publicación al cuartil que corresponda; lo desconocido va a `none`. */
+  private static addQuartile(
+    counts: QuartileDistribution,
+    quartile: string | null | undefined,
+  ): void {
+    const q = (quartile ?? '').toUpperCase();
+    if (q === 'Q1' || q === 'Q2' || q === 'Q3' || q === 'Q4') counts[q] += 1;
+    else counts.none += 1;
   }
 }

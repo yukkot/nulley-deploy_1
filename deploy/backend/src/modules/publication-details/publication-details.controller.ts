@@ -1,4 +1,4 @@
-import {Controller,Get,Param,ParseUUIDPipe,Post,UseGuards} from '@nestjs/common';
+import {Controller,Get,Param,ParseUUIDPipe,Post,Query,UseGuards} from '@nestjs/common';
 import { PublicationDetailsService } from './publication-details.service';
 import { ScopusFetcherService } from '../scopus-fetcher/scopus-fetcher.service';
 import { WosFetcherService } from '../wos-fetcher/wos-fetcher.service';
@@ -49,11 +49,13 @@ export class PublicationDetailsController {
     return this.publicationDetailsService.findAll();
   }
 
+  /** GET /publication-details/researcher/:id?platform=ALL|WOS|SCOPUS */
   @Get('researcher/:researcherId')
   findByResearcher(
     @Param('researcherId', ParseUUIDPipe) researcherId: string,
+    @Query('platform') platform?: string,
   ) {
-    return this.publicationDetailsService.findByResearcher(researcherId);
+    return this.publicationDetailsService.findByResearcher(researcherId, platform);
   }
 
   /**

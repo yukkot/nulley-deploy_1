@@ -72,7 +72,10 @@ export function computeMetrics(publications, researcherId = null) {
     }
   }
 
+  // Un %Q1 por ranking: son universos distintos (una revista puede ser Q1
+  // en JCR y Q2 en SJR), asi que promediarlos o quedarse con uno mentiria.
   const q1Pct = total > 0 ? Math.round((quartileCounts.Q1 / total) * 100) : 0;
+  const sjrQ1Pct = total > 0 ? Math.round((sjrQuartileCounts.Q1 / total) * 100) : 0;
   const avgJif = withJif > 0 ? jifSum / withJif : null;
 
   const topJournals = Array.from(journalCounts.entries())
@@ -89,6 +92,7 @@ export function computeMetrics(publications, researcherId = null) {
     quartileCounts,
     sjrQuartileCounts,
     q1Pct,
+    sjrQ1Pct,
     avgJif,
     withJif,
     topJournals,

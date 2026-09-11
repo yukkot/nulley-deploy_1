@@ -74,9 +74,19 @@ export function useGlobalYearly() {
   return useGetWithFallback('/statistics/global-yearly', mockStats.globalYearly);
 }
 
-/** Publicaciones por investigador (anuales) — GET /statistics/yearly-per-researcher */
-export function useYearlyPerResearcher() {
-  return useGetWithFallback('/statistics/yearly-per-researcher', mockStats.yearlyPerResearcher);
+/**
+ * Publicaciones por investigador (anuales) — GET /statistics/yearly-per-researcher
+ *
+ * `platform` acepta 'ALL' | 'WOS' | 'SCOPUS'. Con 'ALL' la URL queda idéntica
+ * a la de siempre, así que el caso por defecto no cambia de comportamiento.
+ * Cambiar el valor cambia el path y el hook vuelve a pedir los datos.
+ */
+export function useYearlyPerResearcher(platform = 'ALL') {
+  const path =
+    platform && platform !== 'ALL'
+      ? `/statistics/yearly-per-researcher?platform=${encodeURIComponent(platform)}`
+      : '/statistics/yearly-per-researcher';
+  return useGetWithFallback(path, mockStats.yearlyPerResearcher);
 }
 
 /** Series por plataforma (anuales) — GET /statistics/researcher-series */

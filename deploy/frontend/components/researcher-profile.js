@@ -7,6 +7,7 @@ import { exportAcademicsToExcel, buildPlatformRowFromProfiles } from '@/lib/expo
 import SimpleChart from '@/components/simple-chart';
 import ContentCard from '@/components/content-card';
 import QuartileDonut from '@/components/quartile-donut';
+import QuartilePills from '@/components/quartile-pills';
 import GenericDonut from '@/components/generic-donut';
 
 const TONES = ['indigo', 'sky', 'rose', 'emerald', 'violet', 'amber'];
@@ -24,10 +25,6 @@ const ALL_YEARS = '__all__';
 // primer autor son las posiciones que reporta la API de Scopus.
 const SOURCES = ['JCR', 'SCOPUS'];
 
-const QUARTILE_SOURCE_TITLES = {
-  JCR: 'Journal Citation Reports quartile (Web of Science) — from the JCR file uploaded in Admin',
-  SCOPUS: 'SJR best quartile (Scimago, built on Scopus) — from the Scimago CSV on the server',
-};
 
 const AUTHOR_SOURCE_TITLES = {
   JCR: 'Only the author position reported by Web of Science',
@@ -35,21 +32,15 @@ const AUTHOR_SOURCE_TITLES = {
 };
 
 const QUARTILE_CAPTIONS = {
-  JCR: 'JCR quartile (Web of Science), from the JCR file uploaded in Admin.',
+  WOS: 'JCR quartile (Web of Science), from the JCR file uploaded in Admin.',
   SCOPUS: 'SJR best quartile (Scimago, built on Scopus) — the best quartile the journal reaches in any of its categories.',
 };
 
 const QUARTILE_EMPTY = {
-  JCR: 'No JCR quartiles for these publications. Upload the JCR file from Admin → Upload JCR.',
+  WOS: 'No JCR quartiles for these publications. Upload the JCR file from Admin → Upload JCR.',
   SCOPUS: 'No Scimago (SJR) quartiles yet. They come from data/scimago_journal_rank.csv on the server; after adding or replacing that file, re-apply the metrics so existing publications pick it up.',
 };
 
-const QUARTILE_COLORS = {
-  Q1: { bg: 'rgba(34,197,94,0.15)', text: '#16a34a', border: 'rgba(34,197,94,0.4)' },
-  Q2: { bg: 'rgba(59,130,246,0.15)', text: '#2563eb', border: 'rgba(59,130,246,0.4)' },
-  Q3: { bg: 'rgba(245,158,11,0.15)', text: '#d97706', border: 'rgba(245,158,11,0.4)' },
-  Q4: { bg: 'rgba(239,68,68,0.15)', text: '#dc2626', border: 'rgba(239,68,68,0.4)' },
-};
 
 function getPlatformUrl(pub) {
   const source = pub.sources?.[0];
@@ -79,6 +70,7 @@ function mapToCard(pub, index) {
     paperUrl: getPlatformUrl(pub),
     paperLabel: PLATFORM_LABELS[platform] || 'View paper →',
     quartile: pub.quartile || null,
+    sjrQuartile: pub.sjrQuartile || null,
     jif: pub.jif || null,
   };
 }
@@ -106,7 +98,6 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
 
   // Fuente de datos de cada grafico de torta. Arrancan en JCR para que la
   // vista por defecto sea la de siempre.
-  const [quartileSource, setQuartileSource] = useState('JCR');   // 'JCR' | 'SCOPUS'
   const [authorSource, setAuthorSource] = useState('JCR');       // 'JCR' | 'SCOPUS'
 
   useEffect(() => {
@@ -134,14 +125,6 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
 
   const metrics = useMemo(() => computeMetrics(pubs, researcherId), [pubs, researcherId]);
 
-  const scopusPubs = useMemo(
-    () => pubs.filter((p) => (p.sources?.[0]?.platform || '').toUpperCase() === 'SCOPUS'),
-    [pubs],
-  );
-  const scopusMetrics = useMemo(() => computeMetrics(scopusPubs, researcherId), [scopusPubs, researcherId]);
-
-  const activeQuartileCounts =
-    quartileSource === 'JCR' ? metrics.quartileCounts : scopusMetrics.sjrQuartileCounts;
   const activeAuthorCounts =
     authorSource === 'JCR' ? metrics.firstAuthorCounts : metrics.firstAuthorCountsWithScopus;
   const scopusRecovers = Math.max(
@@ -207,10 +190,14 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.75rem' }}>
         <MetricCard label="Publications" value={metrics.total} />
         <MetricCard label="Total citations" value={metrics.citations.toLocaleString()} />
-        <MetricCard label="% in Q1" value={`${metrics.q1Pct}%`} accent="#16a34a"
+        <MetricCard label="% in Q1 (WOS)" value={`${metrics.q1Pct}%`} accent="#16a34a"
           sub={globalAverage ? `average: ${globalAverage.q1Pct}%` : null} />
-        <MetricCard label="Average JIF" value={metrics.avgJif != null ? metrics.avgJif.toFixed(1) : '—'}
-          sub={`${metrics.withJif} with JIF`} />
+        <MetricCard label="% in Q1 (Scopus)" value={`${metrics.sjrQ1Pct}%`} accent="#16a34a"
+          sub={globalAverage?.sjrQ1Pct != null ? `average: ${globalAverage.sjrQ1Pct}%` : null} />
+        {/* El JIF solo existe en el JCR (Web of Science): Scimago no publica un
+            factor de impacto equivalente, asi que no hay contraparte Scopus. */}
+        <MetricCard label="Average JIF (WOS)" value={metrics.avgJif != null ? metrics.avgJif.toFixed(1) : '—'}
+          sub={`${metrics.withJif} with a WOS JIF`} />
       </div>
 
       {/* COMPARISON WITH AVERAGE */}
@@ -219,7 +206,10 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
           <h3 style={{ margin: '0 0 1rem', fontSize: '1rem' }}>Comparison with the institutional average</h3>
           <CompareRow label="Publications" mine={metrics.total} avg={globalAverage.avgPubs} />
           <CompareRow label="Citations" mine={metrics.citations} avg={globalAverage.avgCitations} />
-          <CompareRow label="% in Q1" mine={metrics.q1Pct} avg={globalAverage.q1Pct} suffix="%" />
+          <CompareRow label="% in Q1 (WOS)" mine={metrics.q1Pct} avg={globalAverage.q1Pct} suffix="%" />
+          {globalAverage.sjrQ1Pct != null && (
+            <CompareRow label="% in Q1 (Scopus)" mine={metrics.sjrQ1Pct} avg={globalAverage.sjrQ1Pct} suffix="%" />
+          )}
         </div>
       )}
 
@@ -322,21 +312,28 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
 
       {/* QUARTILE DONUT + FIRST AUTHOR DONUT + TOP JOURNALS */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
+        {/* Un donut por ranking, sobre el MISMO conjunto de papers, para que
+            los dos porcentajes se puedan comparar directamente. */}
         <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
           <div style={donutHeaderStyle}>
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>Quartile distribution</h3>
-            <SourceToggle
-              value={quartileSource}
-              onChange={setQuartileSource}
-              titles={QUARTILE_SOURCE_TITLES}
-              ariaLabel="Quartile source"
-            />
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>WOS quartile distribution</h3>
           </div>
           <QuartileDonut
-            counts={activeQuartileCounts}
-            emptyMessage={QUARTILE_EMPTY[quartileSource]}
+            counts={metrics.quartileCounts}
+            emptyMessage={QUARTILE_EMPTY.WOS}
           />
-          <p style={donutCaptionStyle}>{QUARTILE_CAPTIONS[quartileSource]}</p>
+          <p style={donutCaptionStyle}>{QUARTILE_CAPTIONS.WOS}</p>
+        </div>
+
+        <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
+          <div style={donutHeaderStyle}>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Scopus quartile distribution</h3>
+          </div>
+          <QuartileDonut
+            counts={metrics.sjrQuartileCounts}
+            emptyMessage={QUARTILE_EMPTY.SCOPUS}
+          />
+          <p style={donutCaptionStyle}>{QUARTILE_CAPTIONS.SCOPUS}</p>
         </div>
 
         <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
@@ -513,8 +510,6 @@ function viewToggleStyle(active) {
 function PublicationRow({ pub }) {
   const platform = (pub.sources?.[0]?.platform || '').toUpperCase();
   const url = getPlatformUrl(pub);
-  const q = pub.quartile;
-  const qc = q ? QUARTILE_COLORS[q] : null;
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
@@ -531,9 +526,7 @@ function PublicationRow({ pub }) {
         </p>
       </div>
 
-      {q && qc && (
-        <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', backgroundColor: qc.bg, color: qc.text, border: `1px solid ${qc.border}` }}>{q}</span>
-      )}
+      <QuartilePills quartile={pub.quartile} sjrQuartile={pub.sjrQuartile} size="sm" />
       {pub.jif && (
         <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', backgroundColor: 'var(--surface-panel)', color: 'var(--text)', border: '1px solid var(--border)' }}>JIF {pub.jif}</span>
       )}
