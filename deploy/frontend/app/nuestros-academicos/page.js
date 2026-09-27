@@ -59,6 +59,9 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
   const counts = new Map();
   
   const specialCounts = new Map();
+  // cuartiles: researcherId -> platformCode -> { Q1..Q4 }. WOS usa el
+  // cuartil JCR y Scopus el SJR, que son escalas distintas.
+  const quartileCounts = new Map();
 
   // Un investigador puede tener VARIOS IDs en la misma plataforma (es el
   // caso que resuelve Admin -> Manage Profiles: cuando WOS o Scopus indexan
@@ -93,6 +96,16 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
         if (!specialByPlatform.has(platformCode)) specialByPlatform.set(platformCode, new Map());
         const specialByYear = specialByPlatform.get(platformCode);
         specialByYear.set(pub.year, (specialByYear.get(pub.year) || 0) + 1);
+      }
+
+      const quartile = platformCode === 'SCOPUS' ? pub.sjrQuartile : pub.quartile;
+      if (quartile && ['Q1', 'Q2', 'Q3', 'Q4'].includes(quartile)) {
+        if (!quartileCounts.has(rid)) quartileCounts.set(rid, new Map());
+        const qByPlatform = quartileCounts.get(rid);
+        if (!qByPlatform.has(platformCode)) {
+          qByPlatform.set(platformCode, { Q1: 0, Q2: 0, Q3: 0, Q4: 0 });
+        }
+        qByPlatform.get(platformCode)[quartile] += 1;
       }
     }
   }
@@ -139,6 +152,8 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
           : p.externalId;
       }
 
+      const qByPlatform = quartileCounts.get(r.id) || new Map();
+
       return {
         fullName: `${r.firstName} ${r.lastName}`.trim(),
         wosId: platformIds('WOS'),
@@ -151,6 +166,8 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
         uniqueTotal,
         wosEarlyAccessByYear,
         scopusInPressByYear,
+        wosQuartiles: qByPlatform.get('WOS') || { Q1: 0, Q2: 0, Q3: 0, Q4: 0 },
+        scopusQuartiles: qByPlatform.get('SCOPUS') || { Q1: 0, Q2: 0, Q3: 0, Q4: 0 },
       };
     });
 
@@ -160,6 +177,7 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
 function buildPlatformPublicationRows(allPublications) {
   const wosRows = [];
   const scopusRows = [];
+  const manualRows = [];
 
   // Igual que en el resumen por año: si el investigador tiene dos IDs en la
   // misma plataforma y el paper llega por los dos, es una sola fila. Se
@@ -171,7 +189,8 @@ function buildPlatformPublicationRows(allPublications) {
     for (const a of pub.authorships || []) {
       const researcher = a.profile?.researcher;
       const platformCode = (a.discoveredVia || a.profile?.platform?.code || '').toUpperCase();
-      if (!researcher || !platformCode) continue;
+      if (!researcher) continue;
+      if (!platformCode && !pub.isManual) continue;
 
       const emitKey = `${researcher.id}|${platformCode}|${pub.id ?? pub.doi ?? pub.title}`;
       const already = emitted.get(emitKey);
@@ -184,17 +203,33 @@ function buildPlatformPublicationRows(allPublications) {
         continue;
       }
 
+      const platforms = (pub.sources || []).map((s) => (s.platform || '').toUpperCase());
+      // Todos los académicos UCN que firman este paper. La columna Academic
+      // solo muestra uno (la fila es por investigador), así que sin esto se
+      // pierde la coautoría interna.
+      const ucnAuthors = Array.from(
+        new Set(
+          (pub.authorships || [])
+            .map((au) => {
+              const r = au.profile?.researcher;
+              return r ? `${r.firstName} ${r.lastName}`.trim() : null;
+            })
+            .filter(Boolean),
+        ),
+      ).join('; ');
+
       const row = {
         'Academic': `${researcher.firstName} ${researcher.lastName}`.trim(),
+        'UCN Authors': ucnAuthors,
         'Title': pub.title || '',
         'Journal': pub.journal || '',
         'Year': pub.year || '',
         'Publication date': pub.publishedDate || '',
-        'Quartile (WOS/JCR)': pub.quartile || '',
-        'Quartile (Scopus/SJR)': pub.sjrQuartile || '',
+        'Quartile (JCR)': platformCode === 'SCOPUS' ? '' : (pub.quartile || ''),
+        'Quartile (SJR)': platformCode === 'SCOPUS' ? (pub.sjrQuartile || '') : '',
         'JIF': pub.jif || '',
         'Citations': pub.citedByCount || 0,
-        'Platform': platformCode,
+        'Manual': pub.isManual ? '✓' : '',
         'DOI': pub.doi || '',
         'First Author': firstAuthorLabel(isFirstAuthorFlag(a)),
       };
@@ -202,6 +237,7 @@ function buildPlatformPublicationRows(allPublications) {
       emitted.set(emitKey, row);
       if (platformCode === 'WOS') wosRows.push(row);
       else if (platformCode === 'SCOPUS') scopusRows.push(row);
+      else if (pub.isManual) manualRows.push(row);
     }
   }
 
@@ -209,8 +245,9 @@ function buildPlatformPublicationRows(allPublications) {
     x.Academic.localeCompare(y.Academic) || ((y.Year || 0) - (x.Year || 0));
   wosRows.sort(byAcademicThenYearDesc);
   scopusRows.sort(byAcademicThenYearDesc);
+  manualRows.sort(byAcademicThenYearDesc);
 
-  return { wosRows, scopusRows };
+  return { wosRows, scopusRows, manualRows };
 }
 
 export default async function AcademicosPage() {
@@ -233,7 +270,7 @@ export default async function AcademicosPage() {
 
   const platformPublicationRows = Array.isArray(publicationsResult)
     ? buildPlatformPublicationRows(publicationsResult)
-    : { wosRows: [], scopusRows: [] };
+    : { wosRows: [], scopusRows: [], manualRows: [] };
 
   const academics = researchers
     .filter((r) => `${r.firstName} ${r.lastName}`.trim() !== 'NOTA:')
@@ -258,6 +295,7 @@ export default async function AcademicosPage() {
         platformRows={platformSummary.rows}
         wosRows={platformPublicationRows.wosRows}
         scopusRows={platformPublicationRows.scopusRows}
+        manualRows={platformPublicationRows.manualRows}
       />
     </section>
   );

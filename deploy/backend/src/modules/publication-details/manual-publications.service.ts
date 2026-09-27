@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -16,7 +17,7 @@ import {
 } from './dto/create-manual-publication.dto';
 
 @Injectable()
-export class ManualPublicationsService {
+export class ManualPublicationsService implements OnModuleInit {
   private readonly logger = new Logger(ManualPublicationsService.name);
 
   constructor(
@@ -28,6 +29,40 @@ export class ManualPublicationsService {
     private readonly profileRepo: Repository<ResearcherProfile>,
     private readonly jcrResolver: JcrResolverService,
   ) {}
+
+  /**
+   * Las publicaciones manuales creadas antes de que existiera la columna
+   * isManual quedaron con el valor por defecto (false), aunque sí tienen
+   * MANUAL en sources. Sin isManual=true no aparecen en Manage Publications
+   * ni se pueden editar o eliminar. Se corrigen al arrancar.
+   */
+  async onModuleInit(): Promise<void> {
+    const result = await this.publicationRepo.query(`
+      UPDATE publication_details
+      SET "isManual" = true,
+          "manualSource" = COALESCE("manualSource", 'form')
+      WHERE "isManual" = false
+        AND sources @> '[{"platform":"MANUAL"}]'::jsonb
+    `);
+    const updated = Array.isArray(result) ? result[1] : 0;
+    if (updated > 0) {
+      this.logger.log(`Backfilled isManual on ${updated} publication(s) with MANUAL source`);
+    }
+
+    // Las autorías manuales guardaban authorPosition pero no isFirstAuthor,
+    // que es el campo que leen el Excel y los gráficos.
+    const authorResult = await this.authorshipRepo.query(`
+      UPDATE publication_authorships
+      SET "isFirstAuthor" = ("authorPosition" = 1)
+      WHERE "isFirstAuthor" IS NULL
+        AND "authorPosition" IS NOT NULL
+        AND "discoveredVia" LIKE 'MANUAL:%'
+    `);
+    const authorUpdated = Array.isArray(authorResult) ? authorResult[1] : 0;
+    if (authorUpdated > 0) {
+      this.logger.log(`Backfilled isFirstAuthor on ${authorUpdated} manual authorship(s)`);
+    }
+  }
 
   // ─── Crear ───────────────────────────────────────────────────────────────
 
@@ -338,6 +373,10 @@ export class ManualPublicationsService {
         profile: { id: profile.id } as any,
         discoveredVia: `MANUAL:${source}`,
         authorPosition: author.authorPosition ?? null,
+        // Sin esto la publicación sale como "Unknown" en el Excel y en los
+        // gráficos, porque ambos leen isFirstAuthor, no authorPosition.
+        isFirstAuthor:
+          author.authorPosition == null ? null : author.authorPosition === 1,
       });
       await this.authorshipRepo.save(authorship);
     }

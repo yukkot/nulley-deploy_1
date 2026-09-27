@@ -17,6 +17,20 @@ const PLATFORM_LABELS = {
 // Vistas disponibles en el selector de plataforma. ALL = sin filtrar.
 const PLATFORMS = ['ALL', 'WOS', 'SCOPUS'];
 
+// Color por plataforma. El alpha bajo es lo que permite ver una barra a
+// través de la otra cuando hay más de una plataforma activa.
+const PLATFORM_COLORS = {
+  ALL:    { solid: 'rgba(125, 211, 252, 0.85)', fill: 'rgba(125, 211, 252, 0.45)', border: 'rgb(125, 211, 252)' },
+  WOS:    { solid: 'rgba(232, 134, 46, 0.85)',  fill: 'rgba(232, 134, 46, 0.45)',  border: 'rgb(232, 134, 46)'  },
+  SCOPUS: { solid: 'rgba(167, 139, 250, 0.85)', fill: 'rgba(167, 139, 250, 0.45)', border: 'rgb(167, 139, 250)' },
+};
+
+const PLATFORM_SERIES_LABELS = {
+  ALL: 'All (deduplicated)',
+  WOS: 'Web of Science',
+  SCOPUS: 'Scopus',
+};
+
 const PLATFORM_TITLES = {
   ALL: 'Every publication, deduplicated across platforms',
   WOS: 'Only publications indexed in Web of Science',
@@ -121,8 +135,31 @@ export default function YearlyPerResearcherChart() {
   // Vista de plataforma: ALL | WOS | SCOPUS. Va primero porque el hook
   // depende de ella — cambiarla vuelve a pedir la serie al backend, que es
   // quien filtra y deduplica (ver StatisticsService.dedupedCte).
-  const [platform, setPlatform] = useState('ALL');
-  const { data, loading, error } = useYearlyPerResearcher(platform);
+  // Selección múltiple: con más de una plataforma activa las barras se
+  // superponen. Los tres hooks se llaman siempre porque no pueden ir dentro
+  // de un condicional; solo se grafican las plataformas seleccionadas.
+  const [platforms, setPlatforms] = useState(['ALL']);
+
+  const allQuery    = useYearlyPerResearcher('ALL');
+  const wosQuery    = useYearlyPerResearcher('WOS');
+  const scopusQuery = useYearlyPerResearcher('SCOPUS');
+
+  const queryByPlatform = { ALL: allQuery, WOS: wosQuery, SCOPUS: scopusQuery };
+
+  // La plataforma de referencia para la lista de investigadores y el detalle
+  // por año: la única seleccionada, o ALL si hay varias.
+  const platform = platforms.length === 1 ? platforms[0] : 'ALL';
+  const { data, loading, error } = queryByPlatform[platform];
+
+  function togglePlatform(p) {
+    setPlatforms((prev) => {
+      if (prev.includes(p)) {
+        // Nunca dejar el gráfico sin ninguna serie.
+        return prev.length === 1 ? prev : prev.filter((x) => x !== p);
+      }
+      return PLATFORMS.filter((x) => prev.includes(x) || x === p);
+    });
+  }
 
   // El investigador se guarda por id, no por índice: al cambiar de plataforma
   // la lista se acorta (los que no publican ahí desaparecen) y un índice
@@ -189,12 +226,48 @@ export default function YearlyPerResearcherChart() {
   const researcherName = active?.name || '';
   const researcherId = active?.id || null;
 
+  // Serie de cada plataforma seleccionada para el investigador activo.
+  const seriesByPlatform = platforms.map((p) => ({
+    platform: p,
+    points:
+      (queryByPlatform[p].data || []).find(
+        (r) => (r.researcherId || r.id) === active?.id,
+      )?.points || [],
+  }));
+
+  // El eje X es la unión de los años de todas las series activas: si un año
+  // solo aparece en una plataforma, igual tiene que salir.
   const sortedYears = Array.from(
-    new Set((activeSeries?.points || []).map((p) => p.year)),
+    new Set(seriesByPlatform.flatMap((s) => s.points.map((p) => p.year))),
   ).sort((a, b) => a - b);
-  const counts = sortedYears.map(
-    (year) => activeSeries?.points?.find((p) => p.year === year)?.count ?? 0,
-  );
+
+  const countsByPlatform = seriesByPlatform.map((s) => ({
+    platform: s.platform,
+    counts: sortedYears.map(
+      (year) => s.points.find((p) => p.year === year)?.count ?? 0,
+    ),
+  }));
+
+  // grouped: false es lo que hace que Chart.js dibuje las barras una encima
+  // de otra en lugar de repartirlas lado a lado dentro del año.
+  const overlaying = countsByPlatform.length > 1;
+  const chartDatasets = countsByPlatform.map(({ platform: p, counts: values }) => ({
+    label: PLATFORM_SERIES_LABELS[p] || p,
+    data: values,
+    // Cada plataforma conserva su color siempre. La transparencia solo se
+    // aplica al superponer, que es cuando hace falta ver a través.
+    backgroundColor: overlaying ? PLATFORM_COLORS[p].fill : PLATFORM_COLORS[p].solid,
+    borderColor: PLATFORM_COLORS[p].border,
+    borderWidth: 1,
+    borderRadius: 6,
+    grouped: false,
+  }));
+
+  // Para el click en una barra basta la serie de referencia.
+  const counts = countsByPlatform.find((c) => c.platform === platform)?.counts
+    || countsByPlatform[0]?.counts
+    || [];
+
   const hasData = sortedYears.length > 0;
 
   const platformLabel = platform === 'WOS' ? 'Web of Science' : platform === 'SCOPUS' ? 'Scopus' : '';
@@ -245,7 +318,7 @@ export default function YearlyPerResearcherChart() {
           ))}
         </select>
 
-        <PlatformToggle value={platform} onChange={setPlatform} />
+        <PlatformToggle value={platforms} onChange={togglePlatform} />
       </div>
 
       {loading ? (
@@ -270,11 +343,14 @@ export default function YearlyPerResearcherChart() {
             type="bar"
             labels={sortedYears.map(String)}
             values={counts}
+            datasets={chartDatasets}
             onBarClick={handleBarClick}
           />
           <p style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.5rem' }}>
             Click a bar to see that year&apos;s publications
-            {platform !== 'ALL' && ` — showing ${platformLabel} only`}
+            {platforms.length > 1
+              ? ` — overlaying ${platforms.join(' + ')}`
+              : platform !== 'ALL' && ` — showing ${platformLabel} only`}
           </p>
 
           {selectedYear !== null && (
@@ -353,6 +429,8 @@ export default function YearlyPerResearcherChart() {
 
 // Mismo lenguaje visual que los toggles JCR/SCOPUS de la ficha del académico.
 function PlatformToggle({ value, onChange }) {
+  // value es un array: se pueden activar varias y el gráfico las superpone.
+  const isActive = (p) => value.includes(p);
   return (
     <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }} role="group" aria-label="Platform">
       {PLATFORMS.map((p) => (
@@ -360,9 +438,13 @@ function PlatformToggle({ value, onChange }) {
           key={p}
           type="button"
           onClick={() => onChange(p)}
-          aria-pressed={value === p}
-          title={PLATFORM_TITLES[p]}
-          style={platformToggleStyle(value === p)}
+          aria-pressed={isActive(p)}
+          title={
+            isActive(p) && value.length === 1
+              ? `${PLATFORM_TITLES[p]} — select another to overlay both`
+              : PLATFORM_TITLES[p]
+          }
+          style={platformToggleStyle(isActive(p))}
         >
           {p}
         </button>

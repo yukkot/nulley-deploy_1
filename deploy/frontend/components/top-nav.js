@@ -14,6 +14,7 @@ const ADMIN_LINKS = [
   { href: '/admin/upload-excel', label: 'Upload Excel', title: 'Upload Excel file' },
   { href: '/admin/upload-jcr', label: 'Upload JCR / SJR', title: 'Upload JCR and Scimago CSV' },
   { href: '/admin/sync-platforms', label: 'Sync WOS/Scopus', title: 'Sincronizar WOS y Scopus' },
+  { href: '/admin/enrich-author-position', label: 'Enrich Author Position', title: 'Cross ORCID → Crossref to resolve Unknown author positions' },
   { href: '/admin/add-publication', label: 'Add Publication', title: 'Agregar publicación manualmente' },
   { href: '/admin/manage-publications', label: 'Manage Publications', title: 'Editar o eliminar publicaciones manuales' },
   { href: '/admin/imports', label: 'Imports', title: 'View import history' },
@@ -121,8 +122,8 @@ export default function TopNav() {
 
           <ThemeToggle />
 
-          <a href="https://www.ucn.cl/universidad/nuestras-sedes-y-oficinas/coquimbo/" target="_blank" rel="noreferrer" className="brand-logo" aria-label="UCN Sede Coquimbo" title="UCN Sede Coquimbo">
-            <img src={withBasePath("/assets/images/profile/Escudo-UCN-Logos.png")} alt="UCN crest" />
+          <a href="https://eic.ucn.cl/" target="_blank" rel="noreferrer" className="brand-logo" aria-label="UCN Sede Coquimbo" title="UCN Sede Coquimbo">
+            <img src={withBasePath("/assets/images/profile/EIC-Logo.png")} alt="EIC crest" />
           </a>
         </div>
 
@@ -176,8 +177,8 @@ export default function TopNav() {
           <div className="mobile-menu__divider" />
           <div className="mobile-menu__footer">
             <ThemeToggle />
-            <div className="brand-logo" aria-label="UCN crest">
-              <img src={withBasePath("/assets/images/profile/Escudo-UCN-Logos.png")} alt="UCN crest" />
+            <div className="brand-logo" aria-label="EIC crest">
+              <img src={withBasePath("/assets/images/profile/EIC-Logo.png")} alt="EIC crest" />
             </div>
           </div>
         </div>

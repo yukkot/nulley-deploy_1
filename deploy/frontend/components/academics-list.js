@@ -2,11 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import {
-  exportAcademicsToExcel,
-  exportUnifiedToExcel,
-  buildPlatformRowFromProfiles,
-} from '@/lib/export-excel';
+import { exportToExcel, exportAcademicsToExcel, buildPlatformRowFromProfiles } from '@/lib/export-excel';
 
 /**
  * Lista de académicos con exportación a Excel.
@@ -15,7 +11,7 @@ import {
  *   isMock: boolean
  *   platformYears: number[]  — años (desc) presentes en el resumen WOS/Scopus
  *   platformRows: [{ fullName, wosId, scopusId, wosByYear, scopusByYear, wosTotal, scopusTotal, uniqueTotal }]
- *   wosRows / scopusRows: [{ Academic, Title, Journal, Year, ... }] — detalle por plataforma
+ *   wosRows / scopusRows / manualRows: [{ Academic, Title, Journal, Year, ... }] — detalle por plataforma
  */
 export default function AcademicsList({
   academics,
@@ -24,6 +20,7 @@ export default function AcademicsList({
   platformRows = [],
   wosRows = [],
   scopusRows = [],
+  manualRows = [],
 }) {
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState(new Set());
@@ -37,18 +34,7 @@ export default function AcademicsList({
   }
 
   function exportAll() {
-    exportAcademicsToExcel(academics, 'nulley-all-academics.xlsx', platformRows);
-  }
-
-  function exportWosScopus() {
-    exportUnifiedToExcel(
-      academics,
-      platformYears,
-      platformRows,
-      wosRows,
-      scopusRows,
-      'nulley-wos-scopus-report.xlsx',
-    );
+    exportToExcel(academics, platformYears, platformRows, wosRows, scopusRows, manualRows, 'investigacion-eic-report.xlsx');
   }
 
   function exportSelected() {
@@ -59,8 +45,6 @@ export default function AcademicsList({
 
   function exportOne(academic) {
     const safe = academic.fullName.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-    // Construir platformRows desde los profiles del académico para que
-    // la hoja "Researcher IDs" muestre TODOS sus IDs dinámicamente.
     const oneRow = buildPlatformRowFromProfiles(academic);
     exportAcademicsToExcel([academic], `nulley-${safe}.xlsx`, oneRow ? [oneRow] : []);
   }
@@ -78,22 +62,9 @@ export default function AcademicsList({
             <p style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>⚠️ Local data (no server connection)</p>
           )}
 
-          {/* Exportar todos */}
-          <button onClick={exportAll} className="btn-ucn" title="Export all academics to Excel">
-            ⬇ Export all
-          </button>
-
-          {/* Reporte WOS/Scopus unificado: 5 hojas en un solo archivo
-              (Summary general + WOS Summary + WOS Publications +
-               Scopus Summary + Scopus Publications) */}
-          <button
-            onClick={exportWosScopus}
-            className="btn-ucn"
-            disabled={platformRows.length === 0 && wosRows.length === 0 && scopusRows.length === 0}
-            style={{ opacity: (platformRows.length === 0 && wosRows.length === 0 && scopusRows.length === 0) ? 0.5 : 1 }}
-            title="Export a full WOS/Scopus report: summaries and publication listings for both platforms, in one file"
-          >
-            ⬇ Export WOS/Scopus report
+          {/* Exportar reporte completo */}
+          <button onClick={exportAll} className="btn-ucn" title="Export full report to Excel">
+            ⬇ Export report
           </button>
 
           {/* Activar modo selección */}

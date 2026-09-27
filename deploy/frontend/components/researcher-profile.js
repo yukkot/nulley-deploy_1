@@ -25,6 +25,37 @@ const ALL_YEARS = '__all__';
 // primer autor son las posiciones que reporta la API de Scopus.
 const SOURCES = ['JCR', 'SCOPUS'];
 
+// Vistas del grafico de barras por ano. Se pueden activar varias a la vez:
+// con mas de una las barras se dibujan superpuestas.
+const CHART_PLATFORMS = ['ALL', 'WOS', 'SCOPUS'];
+
+const CHART_PLATFORM_TITLES = {
+  ALL: 'Every publication, deduplicated across platforms',
+  WOS: 'Only publications indexed in Web of Science',
+  SCOPUS: 'Only publications indexed in Scopus',
+};
+
+const CHART_PLATFORM_LABELS = {
+  ALL: 'All (deduplicated)',
+  WOS: 'Web of Science',
+  SCOPUS: 'Scopus',
+};
+
+// Cada plataforma conserva su color siempre. El tono transparente solo se
+// usa al superponer, que es cuando hace falta ver una barra a traves de otra.
+const CHART_PLATFORM_COLORS = {
+  ALL:    { solid: 'rgba(125, 211, 252, 0.85)', fill: 'rgba(125, 211, 252, 0.45)', border: 'rgb(125, 211, 252)' },
+  WOS:    { solid: 'rgba(232, 134, 46, 0.85)',  fill: 'rgba(232, 134, 46, 0.45)',  border: 'rgb(232, 134, 46)'  },
+  SCOPUS: { solid: 'rgba(167, 139, 250, 0.85)', fill: 'rgba(167, 139, 250, 0.45)', border: 'rgb(167, 139, 250)' },
+};
+
+function pubIsFrom(pub, platform) {
+  if (platform === 'ALL') return true;
+  return (pub.sources || []).some(
+    (s) => (s.platform || '').toUpperCase() === platform,
+  );
+}
+
 
 const AUTHOR_SOURCE_TITLES = {
   JCR: 'Only the author position reported by Web of Science',
@@ -100,6 +131,19 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
   // vista por defecto sea la de siempre.
   const [authorSource, setAuthorSource] = useState('JCR');       // 'JCR' | 'SCOPUS'
 
+  // Plataformas activas en el grafico de barras. Nunca queda vacio: si solo
+  // hay una activa, volver a pulsarla no la apaga.
+  const [chartPlatforms, setChartPlatforms] = useState(['ALL']);
+
+  function toggleChartPlatform(p) {
+    setChartPlatforms((prev) => {
+      if (prev.includes(p)) {
+        return prev.length === 1 ? prev : prev.filter((x) => x !== p);
+      }
+      return CHART_PLATFORMS.filter((x) => prev.includes(x) || x === p);
+    });
+  }
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -132,8 +176,49 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
     metrics.firstAuthorCounts.unknown - metrics.firstAuthorCountsWithScopus.unknown,
   );
 
-  const chartLabels = metrics.yearlyCounts.map((y) => String(y.year));
-  const chartValues = metrics.yearlyCounts.map((y) => y.count);
+  // Una serie por plataforma activa. pubs ya viene deduplicado del backend,
+  // asi que un paper indexado en ambas plataformas es un solo registro cuyo
+  // sources las lista a las dos: cuenta en ALL una vez y en cada plataforma.
+  const chartSeries = useMemo(() => {
+    const years = Array.from(
+      new Set(
+        pubs
+          .filter((p) => p.year && chartPlatforms.some((pl) => pubIsFrom(p, pl)))
+          .map((p) => p.year),
+      ),
+    ).sort((a, b) => a - b);
+
+    const series = chartPlatforms.map((platform) => {
+      const byYear = new Map(years.map((y) => [y, 0]));
+      for (const pub of pubs) {
+        if (!pub.year || !byYear.has(pub.year)) continue;
+        if (!pubIsFrom(pub, platform)) continue;
+        byYear.set(pub.year, byYear.get(pub.year) + 1);
+      }
+      return { platform, counts: years.map((y) => byYear.get(y)) };
+    });
+
+    return { years, series };
+  }, [pubs, chartPlatforms]);
+
+  const chartLabels = chartSeries.years.map(String);
+
+  const overlaying = chartSeries.series.length > 1;
+  const chartDatasets = chartSeries.series.map(({ platform, counts }) => ({
+    label: CHART_PLATFORM_LABELS[platform] || platform,
+    data: counts,
+    backgroundColor: overlaying
+      ? CHART_PLATFORM_COLORS[platform].fill
+      : CHART_PLATFORM_COLORS[platform].solid,
+    borderColor: CHART_PLATFORM_COLORS[platform].border,
+    borderWidth: 1,
+    borderRadius: 6,
+    // grouped: false hace que Chart.js dibuje las barras una encima de otra
+    // en vez de repartirlas lado a lado dentro del ano.
+    grouped: false,
+  }));
+
+  const chartValues = chartSeries.series[0]?.counts || [];
 
   const yearPubs = useMemo(() => {
     if (selectedYear === ALL_YEARS) {
@@ -218,15 +303,18 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: chartLabels.length > 0 ? '1rem' : '0' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Publications per year</h3>
-            {metrics.total > 0 && (
-              <button
-                onClick={selectAllPublications}
-                style={viewToggleStyle(selectedYear === ALL_YEARS)}
-                title="Show every publication by this researcher, regardless of year"
-              >
-               View all publications ({metrics.total})
-              </button>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <ChartPlatformToggle value={chartPlatforms} onChange={toggleChartPlatform} />
+              {metrics.total > 0 && (
+                <button
+                  onClick={selectAllPublications}
+                  style={viewToggleStyle(selectedYear === ALL_YEARS)}
+                  title="Show every publication by this researcher, regardless of year"
+                >
+                 View all publications ({metrics.total})
+                </button>
+              )}
+            </div>
           </div>
 
           {chartLabels.length > 0 && (
@@ -235,6 +323,7 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
                 type="bar"
                 labels={chartLabels}
                 values={chartValues}
+                datasets={chartDatasets}
                 onBarClick={({ label }) => selectYear(parseInt(label, 10))}
               />
               <p style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.5rem' }}>
@@ -398,6 +487,32 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// Botones ALL / WOS / SCOPUS del grafico de barras. A diferencia de
+// SourceToggle, aqui la seleccion es multiple.
+function ChartPlatformToggle({ value, onChange }) {
+  const isActive = (p) => value.includes(p);
+  return (
+    <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }} role="group" aria-label="Chart platform">
+      {CHART_PLATFORMS.map((p) => (
+        <button
+          key={p}
+          type="button"
+          onClick={() => onChange(p)}
+          aria-pressed={isActive(p)}
+          title={
+            isActive(p) && value.length === 1
+              ? `${CHART_PLATFORM_TITLES[p]} — select another to overlay both`
+              : CHART_PLATFORM_TITLES[p]
+          }
+          style={sourceToggleStyle(isActive(p))}
+        >
+          {p}
+        </button>
+      ))}
     </div>
   );
 }
