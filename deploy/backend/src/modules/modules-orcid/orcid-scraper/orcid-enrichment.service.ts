@@ -30,6 +30,9 @@ export interface EnrichJob {
   researchers: EnrichmentResult[];
   totalUpdated: number;
   totalErrors: number;
+  // Autorías que tomaron la posición que WOS o el admin ya habían fijado para
+  // el mismo académico en el mismo paper, sin consultar ORCID ni Crossref.
+  propagated: number;
 }
 
 @Injectable()
@@ -65,6 +68,7 @@ export class OrcidEnrichmentService {
       researchers: [],
       totalUpdated: 0,
       totalErrors: 0,
+      propagated: 0,
     };
     this.jobs.set(jobId, job);
 
@@ -85,6 +89,11 @@ export class OrcidEnrichmentService {
 
   private async runJob(jobId: string, force: boolean): Promise<void> {
     const job = this.jobs.get(jobId)!;
+
+    // Los datos internos van primero. Corre para todos los académicos, no
+    // solo los que tienen ORCID.
+    job.propagated = await this.propagateInternalPositions();
+    this.logger.log(`Enrichment job ${jobId}: ${job.propagated} position(s) filled from WOS/manual data`);
 
     const orcidProfiles = await this.profileRepo.find({
       where: { platform: { code: 'ORCID' } },
@@ -134,21 +143,29 @@ export class OrcidEnrichmentService {
 
     for (const { doi, putCode } of works) {
       try {
-        const publication = await this.publicationRepo
+        // getMany: si el mismo paper quedó guardado dos veces (DOI con
+        // distintas mayúsculas por plataforma), las autorías pueden estar
+        // repartidas entre ambos registros.
+        const publications = await this.publicationRepo
           .createQueryBuilder('pub')
           .leftJoinAndSelect('pub.authorships', 'a')
           .leftJoinAndSelect('a.profile', 'p')
           .leftJoinAndSelect('p.researcher', 'r')
           .where('LOWER(pub.doi) = LOWER(:doi)', { doi })
-          .getOne();
+          .getMany();
 
-        if (!publication) { result.skipped++; continue; }
+        if (publications.length === 0) { result.skipped++; continue; }
+        const title = publications[0].title;
 
-        const authorship = publication.authorships?.find(
-          (a) => a.profile?.researcher?.id === researcher.id,
-        );
+        // Un paper indexado en WOS y Scopus tiene una autoría del académico
+        // por cada plataforma. Antes se tomaba solo la primera con find():
+        // si era la de WOS, quedaba protegida, y la de Scopus no se miraba
+        // nunca y seguía en Unknown aunque se usara force.
+        const own = publications
+          .flatMap((pub) => pub.authorships || [])
+          .filter((a) => a.profile?.researcher?.id === researcher.id);
 
-        if (!authorship) { result.skipped++; continue; }
+        if (own.length === 0) { result.skipped++; continue; }
 
         // Precedencia de fuentes. WOS reporta el orden de autores y las
         // publicaciones manuales las marca el admin: ambos son fuente de
@@ -156,31 +173,37 @@ export class OrcidEnrichmentService {
         // Scopus no reporta orden de autores, así que cualquier valor en una
         // autoría suya lo escribió este mismo proceso y force sí puede
         // corregirlo (por ejemplo si se había cargado un ORCID equivocado).
-        const via = (authorship.discoveredVia || '').toUpperCase();
-        const isInternalSource = via.includes('WOS') || via.startsWith('MANUAL');
+        const eligible = own.filter(
+          (a) => a.authorPosition === null || (force && !this.isInternalSource(a)),
+        );
 
-        if (authorship.authorPosition !== null && (isInternalSource || !force)) {
-          result.skipped++;
-          continue;
-        }
+        if (eligible.length === 0) { result.skipped++; continue; }
 
         result.matched++;
 
-        // 1. Intentar posición desde contributors del work en ORCID
-        let position = await this.fetchWorkDetail(orcidId, putCode, orcidId, researcher.lastName);
+        // La posición es del paper, no de la plataforma: si WOS o el admin ya
+        // la fijaron para este académico, vale para todas sus autorías aquí.
+        let position =
+          own.find((a) => a.authorPosition !== null && this.isInternalSource(a))
+            ?.authorPosition ?? null;
 
-        // 2. Si ORCID no tiene contributors, intentar Crossref
+        // Si no hay dato interno, ORCID y luego Crossref.
+        if (position === null) {
+          position = await this.fetchWorkDetail(orcidId, putCode, orcidId, researcher.lastName);
+        }
         if (position === null) {
           position = await this.fetchAuthorPositionFromCrossref(doi, researcher.firstName, researcher.lastName, orcidId);
         }
 
         if (position === null) { result.skipped++; continue; }
 
-        authorship.authorPosition = position;
-        authorship.isFirstAuthor = position === 1;
-        await this.authorshipRepo.save(authorship);
+        for (const authorship of eligible) {
+          authorship.authorPosition = position;
+          authorship.isFirstAuthor = position === 1;
+          await this.authorshipRepo.save(authorship);
+        }
         result.updated++;
-        this.logger.log(`  Updated: "${publication.title}" — position ${position}`);
+        this.logger.log(`  Updated: "${title}" — position ${position} (${eligible.length} authorship(s))`);
 
         await new Promise((r) => setTimeout(r, 150));
       } catch (err) {
@@ -189,6 +212,47 @@ export class OrcidEnrichmentService {
     }
 
     return result;
+  }
+
+  private isInternalSource(authorship: PublicationAuthorship): boolean {
+    const via = (authorship.discoveredVia || '').toUpperCase();
+    return via.includes('WOS') || via.startsWith('MANUAL');
+  }
+
+  private normalizeDoi(raw: string): string {
+    return raw
+      .trim()
+      .replace(/^https?:\/\/(dx\.)?doi\.org\//i, '')
+      .replace(/^doi:\s*/i, '');
+  }
+
+  /**
+   * Copia a las autorías vacías la posición que WOS o el admin ya fijaron para
+   * el mismo académico en el mismo paper. Es una sola consulta y no depende
+   * de ORCID, así que cubre también a los académicos sin ORCID registrado.
+   * Considera el mismo paper aunque haya quedado guardado en dos registros
+   * con el DOI en distintas mayúsculas.
+   */
+  private async propagateInternalPositions(): Promise<number> {
+    const result = await this.authorshipRepo.query(`
+      UPDATE publication_authorships t
+      SET "authorPosition" = s."authorPosition",
+          "isFirstAuthor"  = (s."authorPosition" = 1)
+      FROM publication_authorships s
+      JOIN researcher_profiles sp ON sp.id = s.profile_id
+      JOIN publication_details spd ON spd.id = s.publication_id,
+           researcher_profiles tp,
+           publication_details tpd
+      WHERE t.profile_id = tp.id
+        AND t.publication_id = tpd.id
+        AND tp.researcher_id = sp.researcher_id
+        AND t.id <> s.id
+        AND (tpd.id = spd.id OR LOWER(tpd.doi) = LOWER(spd.doi))
+        AND t."authorPosition" IS NULL
+        AND s."authorPosition" IS NOT NULL
+        AND (UPPER(s."discoveredVia") LIKE '%WOS%' OR UPPER(s."discoveredVia") LIKE 'MANUAL%')
+    `);
+    return Array.isArray(result) && typeof result[1] === 'number' ? result[1] : 0;
   }
 
   private async fetchWorksFromOrcid(orcidId: string): Promise<Array<{ doi: string; putCode: number }>> {
@@ -201,23 +265,24 @@ export class OrcidEnrichmentService {
     const works: Array<{ doi: string; putCode: number }> = [];
 
     for (const group of groups) {
-      const summary = group['work-summary']?.[0];
-      if (!summary) continue;
+      const summaries = group['work-summary'] || [];
+      const putCode = summaries[0]?.['put-code'];
+      if (!putCode) continue;
 
-      const putCode = summary['put-code'];
-      const externalIds = summary['external-ids']?.['external-id'] || [];
-      let doi: string | null = null;
+      // ORCID agrupa el mismo trabajo cuando llega de varias fuentes, y el
+      // primer resumen puede venir sin DOI aunque otro del grupo lo tenga.
+      // Los external-ids del grupo son la unión de todos.
+      const candidates = [
+        ...(group['external-ids']?.['external-id'] || []),
+        ...summaries.flatMap((s: any) => s['external-ids']?.['external-id'] || []),
+      ];
 
-      for (const extId of externalIds) {
-        if (extId['external-id-type'] === 'doi' && extId['external-id-value']) {
-          doi = extId['external-id-value']
-            .replace('https://doi.org/', '')
-            .replace('http://doi.org/', '');
-          break;
-        }
-      }
+      const doiEntry = candidates.find(
+        (e: any) => e['external-id-type'] === 'doi' && e['external-id-value'],
+      );
+      const doi = doiEntry ? this.normalizeDoi(doiEntry['external-id-value']) : null;
 
-      if (!doi || !putCode) continue;
+      if (!doi) continue;
       works.push({ doi, putCode });
     }
 

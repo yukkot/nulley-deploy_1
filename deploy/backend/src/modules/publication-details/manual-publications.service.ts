@@ -71,9 +71,10 @@ export class ManualPublicationsService implements OnModuleInit {
 
     // Si hay DOI, verificar que no exista ya en la BD
     if (dto.doi) {
-      const existing = await this.publicationRepo.findOne({
-        where: { doi: dto.doi.trim() },
-      });
+      const existing = await this.publicationRepo
+        .createQueryBuilder('pd')
+        .where('LOWER(pd.doi) = LOWER(:doi)', { doi: dto.doi.trim() })
+        .getOne();
       if (existing) {
         throw new BadRequestException(
           `A publication with DOI "${dto.doi}" already exists.`,
@@ -159,9 +160,10 @@ export class ManualPublicationsService implements OnModuleInit {
     // Si cambia el DOI, verificar que no exista en otra publicación
     if (dto.doi !== undefined && dto.doi !== pub.doi) {
       if (dto.doi) {
-        const conflict = await this.publicationRepo.findOne({
-          where: { doi: dto.doi.trim() },
-        });
+        const conflict = await this.publicationRepo
+          .createQueryBuilder('pd')
+          .where('LOWER(pd.doi) = LOWER(:doi)', { doi: dto.doi.trim() })
+          .getOne();
         if (conflict && conflict.id !== id) {
           throw new BadRequestException(
             `A publication with DOI "${dto.doi}" already exists.`,

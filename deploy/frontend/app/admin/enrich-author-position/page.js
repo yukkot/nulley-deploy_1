@@ -144,7 +144,8 @@ export default function EnrichAuthorPositionPage() {
             </div>
 
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              <Metric label="Updated" value={job.totalUpdated} color="#16a34a" />
+              <Metric label="Filled from WOS/manual" value={job.propagated ?? 0} color="#16a34a" />
+              <Metric label="Updated via ORCID/Crossref" value={job.totalUpdated} color="#16a34a" />
               <Metric label="Errors" value={job.totalErrors} color={job.totalErrors > 0 ? '#dc2626' : 'var(--text)'} />
               <Metric label="Researchers processed" value={job.researchers?.length ?? 0} />
             </div>

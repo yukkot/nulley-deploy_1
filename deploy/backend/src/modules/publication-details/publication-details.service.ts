@@ -81,7 +81,13 @@ export class PublicationDetailsService {
 
     let existing: PublicationDetail | null = null;
     if (input.doi) {
-      existing = await this.publicationRepository.findOne({ where: { doi: input.doi } });
+      // WOS y Scopus no reportan el DOI con las mismas mayúsculas. Una
+      // comparación exacta guardaba el mismo paper dos veces, una por
+      // plataforma.
+      existing = await this.publicationRepository
+        .createQueryBuilder('pd')
+        .where('LOWER(pd.doi) = LOWER(:doi)', { doi: input.doi.trim() })
+        .getOne();
     }
     if (!existing) {
       existing = await this.publicationRepository
