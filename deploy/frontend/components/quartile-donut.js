@@ -5,6 +5,7 @@ const COLORS = {
   Q2: '#2563eb',
   Q3: '#d97706',
   Q4: '#dc2626',
+  conference: '#8b5cf6',
   none: '#94a3b8',
 };
 
@@ -13,11 +14,12 @@ const LABELS = {
   Q2: 'Q2',
   Q3: 'Q3',
   Q4: 'Q4',
+  conference: 'Congresos',
   none: 'Sin cuartil',
 };
 
 export default function QuartileDonut({ counts, emptyMessage = 'Sin datos de cuartiles.' }) {
-  const entries = ['Q1', 'Q2', 'Q3', 'Q4', 'none']
+  const entries = ['Q1', 'Q2', 'Q3', 'Q4', 'conference', 'none']
     .map((k) => ({ key: k, value: counts[k] || 0 }))
     .filter((e) => e.value > 0);
 

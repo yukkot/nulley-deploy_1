@@ -21,8 +21,10 @@ export class PublicationAuthorship {
   @Column({ type: 'varchar', length: 50 })
   discoveredVia: string;
 
-  // Posicion EXACTA del investigador en la lista de autores. Solo WOS la
-  // reporta; en Scopus queda siempre null (ver isFirstAuthor).
+  // Posicion EXACTA del investigador en la lista de autores. La reportan WOS
+  // y el admin en las publicaciones manuales; Scopus, Crossref y OpenAlex
+  // solo dicen si es primer autor o no, asi que ahi queda null (ver
+  // isFirstAuthor).
   @Column({ type: 'int', nullable: true })
   authorPosition: number | null;
 
@@ -33,6 +35,21 @@ export class PublicationAuthorship {
   // dato. null = ninguna plataforma lo reporto todavia.
   @Column({ type: 'boolean', nullable: true })
   isFirstAuthor: boolean | null;
+
+  // Quien fijo isFirstAuthor / authorPosition (ver first-author-source.ts).
+  // null mientras no haya veredicto.
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  firstAuthorSource: string | null;
+
+  // Por que el enriquecimiento (Crossref / OpenAlex) no pudo resolver esta
+  // autoria la ultima vez que la intento: NO_DOI, NOT_FOUND, NO_AUTHORS,
+  // NO_NAME_MATCH, AMBIGUOUS o NETWORK_ERROR. null si no se intento o si se
+  // resolvio.
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  enrichmentReason: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  enrichmentCheckedAt: Date | null;
 
   @CreateDateColumn()
   createdAt: Date;

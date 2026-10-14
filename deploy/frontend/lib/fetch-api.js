@@ -96,7 +96,10 @@ export async function fetchAPIStrict(endpoint, options = {}) {
     let detail = '';
     try {
       const body = await response.json();
-      detail = Array.isArray(body?.message) ? body.message.join(', ') : (body?.message || '');
+      // El filtro global de excepciones anida la respuesta de Nest:
+      // { message: { message, error, statusCode } }.
+      const message = body?.message?.message ?? body?.message;
+      detail = Array.isArray(message) ? message.join(', ') : (typeof message === 'string' ? message : '');
     } catch { /* sin cuerpo JSON */ }
     throw new Error(detail || `Request failed (${response.status}).`);
   }

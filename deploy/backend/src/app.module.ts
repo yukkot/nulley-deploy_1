@@ -24,6 +24,7 @@ import { WosFetcherModule } from './modules/wos-fetcher/wos-fetcher.module';
 import { ScopusFetcherModule } from './modules/scopus-fetcher/scopus-fetcher.module';
 import { ApiSnapshotsModule } from './modules/api-snapshots/api-snapshots.module';
 import { PlatformSyncModule } from './modules/platform-sync/platform-sync.module';
+import { FirstAuthorEnrichmentModule } from './modules/first-author-enrichment/first-author-enrichment.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { PlatformSyncModule } from './modules/platform-sync/platform-sync.module
     WosFetcherModule,
     ScopusFetcherModule,
     PlatformSyncModule,
+    FirstAuthorEnrichmentModule,
   ],
   providers: [
     // Aplica el rate limiting a TODOS los endpoints automáticamente.

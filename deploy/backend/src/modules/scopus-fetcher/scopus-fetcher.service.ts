@@ -1,4 +1,4 @@
-import {Injectable,Logger,InternalServerErrorException,ServiceUnavailableException,NotFoundException} from '@nestjs/common';
+import {Injectable,Logger,OnModuleInit,InternalServerErrorException,ServiceUnavailableException,NotFoundException} from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { lastValueFrom } from 'rxjs';
@@ -8,6 +8,8 @@ import { ResearcherProfile } from '../researcher-profiles/entities/researcher-pr
 import { PublicationAuthorship } from '../publication-details/entities/publication-authorship.entity';
 import { PublicationDetailsService } from '../publication-details/publication-details.service';
 import { ApiSnapshotsService } from '../api-snapshots/api-snapshots.service';
+import { EXTERNAL_FIRST_AUTHOR_SOURCES } from '../publication-details/first-author-source';
+import { documentTypeFromScopus, mergeDocumentType } from '../publication-details/document-type.util';
 
 export interface ScopusSyncResult {
   profileId: string;
@@ -22,7 +24,7 @@ export interface ScopusSyncResult {
  * Client for the Scopus Search API + offline reprocessor.
  */
 @Injectable()
-export class ScopusFetcherService {
+export class ScopusFetcherService implements OnModuleInit {
   private readonly logger = new Logger(ScopusFetcherService.name);
 
   private static readonly API_BASE =
@@ -55,6 +57,10 @@ export class ScopusFetcherService {
    * Cuesta UNA llamada al Abstract Retrieval API por publicacion (cacheada por
    * EID dentro de la corrida), asi que se limita a las autorias con el campo en
    * null: la primera pasada procesa el historico y las siguientes solo lo nuevo.
+   *
+   * Tambien reintenta las que resolvio el enriquecimiento (Crossref/OpenAlex,
+   * o la version anterior que cruzaba ORCID): son las que Scopus no habia
+   * podido resolver, y si ahora responde, su veredicto vale mas.
    */
   async resolveMissingFirstAuthors(
     profileIds?: string[],
@@ -67,7 +73,10 @@ export class ScopusFetcherService {
       .innerJoinAndSelect('auth.profile', 'profile')
       .innerJoin('profile.platform', 'platform')
       .where('platform.code = :code', { code: ScopusFetcherService.PLATFORM_CODE })
-      .andWhere('auth.isFirstAuthor IS NULL');
+      .andWhere(
+        '(auth.isFirstAuthor IS NULL OR auth.firstAuthorSource IN (:...external))',
+        { external: [...EXTERNAL_FIRST_AUTHOR_SOURCES] },
+      );
 
     if (profileIds && profileIds.length > 0) {
       query.andWhere('profile.id IN (:...profileIds)', { profileIds });
@@ -105,6 +114,11 @@ export class ScopusFetcherService {
         }
         authorship.isFirstAuthor =
           String(firstAuthorId) === String(authorship.profile.externalId);
+        // Scopus no da la posicion exacta; si habia una, la puso el
+        // enriquecimiento anterior y ya no corresponde.
+        authorship.authorPosition = null;
+        authorship.firstAuthorSource = 'SCOPUS';
+        authorship.enrichmentReason = null;
         await this.authorshipRepository.save(authorship);
         result.resolved += 1;
       } catch (err) {
@@ -209,6 +223,36 @@ export class ScopusFetcherService {
     };
   }
 
+
+  /**
+   * documentType es nuevo: las publicaciones que ya estaban guardadas lo
+   * toman de los snapshots de Scopus al arrancar. Si no falta ninguna, ni
+   * siquiera lee Mongo. Un error aquí no impide que la API arranque.
+   */
+  async onModuleInit(): Promise<void> {
+    try {
+      const missing = await this.publicationDetailsService.countMissingDocumentType(ScopusFetcherService.PLATFORM_CODE);
+      if (missing === 0) return;
+
+      const types = new Map<string, string>();
+      const snapshots = await this.apiSnapshotsService.findSuccessfulByPlatform(ScopusFetcherService.PLATFORM_CODE);
+      for (const snapshot of snapshots) {
+        for (const doc of this.flattenEntries(snapshot.rawResponse)) {
+          const id = doc?.eid;
+          const type = documentTypeFromScopus(doc?.subtypeDescription);
+          if (id && type) types.set(id, mergeDocumentType(types.get(id), type) as string);
+        }
+      }
+
+      const updated = await this.publicationDetailsService.applyDocumentTypes(
+        ScopusFetcherService.PLATFORM_CODE,
+        [...types].map(([externalPublicationId, documentType]) => ({ externalPublicationId, documentType })),
+      );
+      if (updated > 0) this.logger.log(`Backfilled documentType on ${updated} publication(s) from Scopus snapshots`);
+    } catch (err) {
+      this.logger.warn(`documentType backfill skipped: ${(err as Error).message}`);
+    }
+  }
 
   async reprocessAllSnapshots(): Promise<{
     snapshotsProcessed: number;
@@ -389,6 +433,7 @@ export class ScopusFetcherService {
       profileId,
       authorPosition: this.findAuthorPosition(entry, profileExternalId),
       documentStatus: this.isInPress(entry?.subtypeDescription) ? 'Article in Press' : null,
+      documentType: documentTypeFromScopus(entry?.subtypeDescription),
     };
   }
 

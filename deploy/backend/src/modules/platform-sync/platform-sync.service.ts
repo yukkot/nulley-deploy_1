@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { WosFetcherService, WosSyncResult } from '../wos-fetcher/wos-fetcher.service';
 import { ScopusFetcherService, ScopusSyncResult } from '../scopus-fetcher/scopus-fetcher.service';
+import { FirstAuthorEnrichmentService } from '../first-author-enrichment/first-author-enrichment.service';
 
 export interface PlatformSyncOutcome<T> {
   status: 'ok' | 'error';
@@ -19,6 +20,9 @@ export interface PlatformSyncSummary {
   durationMs: number;
   wos: PlatformSyncOutcome<WosSyncResult>;
   scopus: PlatformSyncOutcome<ScopusSyncResult>;
+  // Job de enriquecimiento de primer autor que se lanzó al terminar (ver
+  // FirstAuthorEnrichmentService). null si no se pudo lanzar.
+  enrichmentJobId: string | null;
 }
 
 export type SyncJobStatus = 'running' | 'completed' | 'failed';
@@ -45,6 +49,7 @@ export class PlatformSyncService {
   constructor(
     private readonly wosFetcherService: WosFetcherService,
     private readonly scopusFetcherService: ScopusFetcherService,
+    private readonly enrichmentService: FirstAuthorEnrichmentService,
   ) {}
 
   /**
@@ -152,7 +157,22 @@ export class PlatformSyncService {
       durationMs: finishedAt.getTime() - startedAt.getTime(),
       wos,
       scopus,
+      enrichmentJobId: this.startEnrichment(researcherIds),
     };
+  }
+
+  /**
+   * Lo que WOS y Scopus dejaron sin veredicto de primer autor se completa con
+   * Crossref y OpenAlex. Corre en background: el sync termina sin esperarlo.
+   */
+  private startEnrichment(researcherIds?: string[]): string | null {
+    try {
+      return this.enrichmentService.startEnrichJob({ trigger: 'sync', researcherIds }).id;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Could not start first-author enrichment: ${message}`);
+      return null;
+    }
   }
 
   private async runWos(researcherIds?: string[]): Promise<PlatformSyncOutcome<WosSyncResult>> {

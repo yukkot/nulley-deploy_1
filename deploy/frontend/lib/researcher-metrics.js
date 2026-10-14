@@ -3,14 +3,17 @@ import { firstAuthorFrom, ownAuthorships } from './authorship';
 const QUARTILE_KEYS = ['Q1', 'Q2', 'Q3', 'Q4'];
 
 function emptyQuartileCounts() {
-  return { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
+  return { Q1: 0, Q2: 0, Q3: 0, Q4: 0, conference: 0, none: 0 };
 }
 
-// Suma una publicacion al conteo de cuartiles segun el valor recibido. Un
-// cuartil desconocido (o ausente) cae en `none` en vez de crear una clave
-// nueva: asi el donut nunca dibuja un segmento inesperado.
-function addQuartile(counts, quartile) {
+// Suma una publicacion al conteo de cuartiles segun el valor recibido. Sin
+// cuartil, los papers de congreso van a `conference` (ni el JCR ni Scimago
+// los rankean) y el resto a `none`, en vez de crear una clave nueva: asi el
+// donut nunca dibuja un segmento inesperado. Un paper de congreso con
+// cuartil (por ejemplo en LNCS) cuenta en su cuartil.
+function addQuartile(counts, quartile, documentType) {
   if (quartile && QUARTILE_KEYS.includes(quartile)) counts[quartile] += 1;
+  else if (documentType === 'CONFERENCE') counts.conference += 1;
   else counts.none += 1;
 }
 
@@ -37,19 +40,17 @@ export function computeMetrics(publications, researcherId = null) {
   let withJif = 0;
   let jifSum = 0;
 
-  // Dos lecturas del mismo dato de autoria:
-//   firstAuthorCounts           → solo lo que reporta WOS (vista JCR).
-  //   firstAuthorCountsWithScopus → lo de WOS y, cuando WOS no lo trae, lo de
-  //                                 Scopus. Mismo universo de papers; cambia
-  //                                 cuantos se pueden clasificar.
+  // Quien es primer autor es un dato del paper, no de la plataforma que lo
+  // indexa: se usa el veredicto de WOS y, si no hay, el de cualquier otra
+  // autoria del academico en el paper (Scopus, o Crossref/OpenAlex via el
+  // enriquecimiento). Unknown queda solo para lo que nadie pudo resolver.
   const firstAuthorCounts = emptyFirstAuthorCounts();
-  const firstAuthorCountsWithScopus = emptyFirstAuthorCounts();
 
   for (const p of pubs) {
     citations += p.citedByCount || 0;
 
-    addQuartile(quartileCounts, p.quartile);
-    addQuartile(sjrQuartileCounts, p.sjrQuartile);
+    addQuartile(quartileCounts, p.quartile, p.documentType);
+    addQuartile(sjrQuartileCounts, p.sjrQuartile, p.documentType);
 
     if (p.year) byYear.set(p.year, (byYear.get(p.year) || 0) + 1);
     if (p.journal) journalCounts.set(p.journal, (journalCounts.get(p.journal) || 0) + 1);
@@ -62,13 +63,12 @@ export function computeMetrics(publications, researcherId = null) {
     if (researcherId) {
       const own = ownAuthorships(p, researcherId);
 
-      const fromWos = firstAuthorFrom(own, 'WOS');
       // El ultimo fallback (sin plataforma) cubre autorias con un discoveredVia
-      // inesperado: la vista combinada no deberia perder un dato ya guardado.
-      const merged = fromWos ?? firstAuthorFrom(own, 'SCOPUS') ?? firstAuthorFrom(own);
+      // inesperado (por ejemplo las manuales): no se pierde un dato ya guardado.
+      const flag =
+        firstAuthorFrom(own, 'WOS') ?? firstAuthorFrom(own, 'SCOPUS') ?? firstAuthorFrom(own);
 
-      addFirstAuthorFlag(firstAuthorCounts, fromWos);
-      addFirstAuthorFlag(firstAuthorCountsWithScopus, merged);
+      addFirstAuthorFlag(firstAuthorCounts, flag);
     }
   }
 
@@ -98,7 +98,6 @@ export function computeMetrics(publications, researcherId = null) {
     topJournals,
     yearlyCounts,
     firstAuthorCounts,
-    firstAuthorCountsWithScopus,
   };
 }
 

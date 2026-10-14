@@ -133,8 +133,8 @@ export class StatisticsService {
     const collaboratorsMap = new Map<string, { researcherId: string; fullName: string; sharedPapers: number }>();
     // Un acumulador por ranking: JCR y SJR son independientes y una misma
     // publicación puede caer en cuartiles distintos en cada uno.
-    const quartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
-    const sjrQuartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
+    const quartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, conference: 0, none: 0 };
+    const sjrQuartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, conference: 0, none: 0 };
     const yearlyMap = new Map<number, { publications: number; citations: number }>();
     let exclusive = 0;
     let coAuthored = 0;
@@ -153,8 +153,8 @@ export class StatisticsService {
       if (otherUcnAuthors.size === 0) {
         exclusive += 1;
         citationsLost += pub.citedByCount;
-        StatisticsService.addQuartile(quartileLost, pub.quartile);
-        StatisticsService.addQuartile(sjrQuartileLost, pub.sjrQuartile);
+        StatisticsService.addQuartile(quartileLost, pub.quartile, pub.documentType);
+        StatisticsService.addQuartile(sjrQuartileLost, pub.sjrQuartile, pub.documentType);
         const y = yearlyMap.get(pub.year) ?? { publications: 0, citations: 0 };
         y.publications += 1;
         y.citations += pub.citedByCount;
@@ -211,8 +211,8 @@ export class StatisticsService {
 
     const publications = dedupeByPriority(raw);
 
-    const quartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
-    const sjrQuartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 };
+    const quartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, conference: 0, none: 0 };
+    const sjrQuartileLost: QuartileDistribution = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, conference: 0, none: 0 };
     const yearlyMap = new Map<number, { publications: number; citations: number }>();
     let publicationsLost = 0;
     let citationsLost = 0;
@@ -230,8 +230,8 @@ export class StatisticsService {
       if (allAbsent) {
         publicationsLost += 1;
         citationsLost += pub.citedByCount ?? 0;
-        StatisticsService.addQuartile(quartileLost, pub.quartile);
-        StatisticsService.addQuartile(sjrQuartileLost, pub.sjrQuartile);
+        StatisticsService.addQuartile(quartileLost, pub.quartile, pub.documentType);
+        StatisticsService.addQuartile(sjrQuartileLost, pub.sjrQuartile, pub.documentType);
         if (pub.year) {
           const y = yearlyMap.get(pub.year) ?? { publications: 0, citations: 0 };
           y.publications += 1;
@@ -258,13 +258,19 @@ export class StatisticsService {
     };
   }
 
-  /** Suma una publicación al cuartil que corresponda; lo desconocido va a `none`. */
+  /**
+   * Suma una publicación al cuartil que corresponda. Sin cuartil, los papers
+   * de congreso van a `conference` y el resto a `none`. Un paper de congreso
+   * con cuartil (por ejemplo en LNCS) cuenta en su cuartil.
+   */
   private static addQuartile(
     counts: QuartileDistribution,
     quartile: string | null | undefined,
+    documentType: string | null | undefined,
   ): void {
     const q = (quartile ?? '').toUpperCase();
     if (q === 'Q1' || q === 'Q2' || q === 'Q3' || q === 'Q4') counts[q] += 1;
+    else if (documentType === 'CONFERENCE') counts.conference += 1;
     else counts.none += 1;
   }
 }

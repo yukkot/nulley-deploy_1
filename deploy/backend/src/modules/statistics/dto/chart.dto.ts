@@ -17,6 +17,9 @@ export interface QuartileDistribution {
   Q2: number;
   Q3: number;
   Q4: number;
+  /** Papers de congreso sin cuartil (ni el JCR ni Scimago los rankean). */
+  conference: number;
+  /** Lo demás sin cuartil: revistas fuera del ranking o tipo desconocido. */
   none: number;
 }
 

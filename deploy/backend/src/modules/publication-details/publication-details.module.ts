@@ -11,6 +11,7 @@ import { ScopusFetcherModule } from '../scopus-fetcher/scopus-fetcher.module';
 import { WosFetcherModule } from '../wos-fetcher/wos-fetcher.module';
 import { JcrResolverModule } from '../jcr-resolver/jcr-resolver.module';
 import { SjrResolverModule } from '../sjr-resolver/sjr-resolver.module';
+import { FirstAuthorEnrichmentModule } from '../first-author-enrichment/first-author-enrichment.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { SjrResolverModule } from '../sjr-resolver/sjr-resolver.module';
     SjrResolverModule,
     forwardRef(() => ScopusFetcherModule),
     forwardRef(() => WosFetcherModule),
+    forwardRef(() => FirstAuthorEnrichmentModule),
   ],
   controllers: [PublicationDetailsController, ManualPublicationsController],
   providers: [PublicationDetailsService, ManualPublicationsService],

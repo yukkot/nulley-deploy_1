@@ -28,8 +28,8 @@ const MOCK_RESEARCHERS = mockStats.yearlyPerResearcher.map((r, i) => ({
   publicationsExclusiveToHim: Math.round(r.points.reduce((s, p) => s + p.count, 0) * 0.65),
   publicationsCoAuthoredWithOtherUcn: Math.round(r.points.reduce((s, p) => s + p.count, 0) * 0.35),
   citationsLost: Math.round(r.points.reduce((s, p) => s + p.count, 0) * 18.4),
-  quartileDistributionLost: { Q1: 3, Q2: 2, Q3: 1, Q4: 1, none: 2 },
-  sjrQuartileDistributionLost: { Q1: 4, Q2: 2, Q3: 1, Q4: 0, none: 2 },
+  quartileDistributionLost: { Q1: 3, Q2: 2, Q3: 1, Q4: 1, conference: 1, none: 1 },
+  sjrQuartileDistributionLost: { Q1: 4, Q2: 2, Q3: 1, Q4: 0, conference: 1, none: 1 },
   yearlyImpactLost: r.points.map((p) => ({
     year: p.year,
     publications: Math.round(p.count * 0.65),
@@ -113,7 +113,7 @@ function buildAccumulatedDatasets(chartLabels, chartValues, impactsMap, isDark, 
 // Una fila de badges por ranking de cuartiles.
 function QuartileRow({ label, counts }) {
   const c = counts || {};
-  if (!(c.Q1 || c.Q2 || c.Q3 || c.Q4 || c.none)) return null;
+  if (!(c.Q1 || c.Q2 || c.Q3 || c.Q4 || c.conference || c.none)) return null;
   return (
     <div style={{ marginTop: '0.5rem' }}>
       <p style={{ fontSize: '0.75rem', color: 'var(--muted)', marginBottom: '6px' }}>{label}</p>
@@ -121,6 +121,7 @@ function QuartileRow({ label, counts }) {
       <QuartileBadge label="Q2" count={c.Q2} />
       <QuartileBadge label="Q3" count={c.Q3} />
       <QuartileBadge label="Q4" count={c.Q4} />
+      {c.conference > 0 && <QuartileBadge label="Congresos" count={c.conference} />}
       {c.none > 0 && <QuartileBadge label="S/C" count={c.none} />}
     </div>
   );
@@ -148,8 +149,8 @@ function AccumulatedPanel({ impactsMap, globalTotal, groupImpact, isMock }) {
   // asi que no hay un "el cuartil" que mostrar.
   const sumQuartiles = (key) => impacts.reduce((acc, i) => {
     const qi = i[key] || {};
-    return { Q1: acc.Q1+(qi.Q1||0), Q2: acc.Q2+(qi.Q2||0), Q3: acc.Q3+(qi.Q3||0), Q4: acc.Q4+(qi.Q4||0), none: acc.none+(qi.none||0) };
-  }, { Q1: 0, Q2: 0, Q3: 0, Q4: 0, none: 0 });
+    return { Q1: acc.Q1+(qi.Q1||0), Q2: acc.Q2+(qi.Q2||0), Q3: acc.Q3+(qi.Q3||0), Q4: acc.Q4+(qi.Q4||0), conference: acc.conference+(qi.conference||0), none: acc.none+(qi.none||0) };
+  }, { Q1: 0, Q2: 0, Q3: 0, Q4: 0, conference: 0, none: 0 });
 
   const quartileLostSrc = groupImpact?.quartileDistributionLost ?? sumQuartiles('quartileDistributionLost');
   const sjrQuartileLostSrc = groupImpact?.sjrQuartileDistributionLost ?? sumQuartiles('sjrQuartileDistributionLost');

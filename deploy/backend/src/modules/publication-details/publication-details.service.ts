@@ -8,6 +8,8 @@ import { SjrResolverService } from '../sjr-resolver/sjr-resolver.service';
 import { UpsertPublicationDetailInput } from './dto/upsert-publication-detail.dto';
 import { dedupeByPriority } from './dedupe.util';
 import { resolvePlatformFilter } from './platform-filter.util';
+import { firstAuthorSourceFor, isExternalFirstAuthorSource } from './first-author-source';
+import { mergeDocumentType } from './document-type.util';
 
 @Injectable()
 export class PublicationDetailsService {
@@ -112,6 +114,7 @@ export class PublicationDetailsService {
         sjrQuartile: metrics.sjrQuartile,
         sources: [newSource],
         url: this.buildUrl(input),
+        documentType: input.documentType ?? null,
       });
       return this.publicationRepository.save(created);
     }
@@ -133,6 +136,11 @@ export class PublicationDetailsService {
     }
     if (input.doi && !existing.doi) {
       existing.doi = input.doi;
+      needsSave = true;
+    }
+    const documentType = mergeDocumentType(existing.documentType, input.documentType);
+    if (documentType !== existing.documentType) {
+      existing.documentType = documentType;
       needsSave = true;
     }
     if (input.publishedDate && !existing.publishedDate) {
@@ -194,8 +202,21 @@ export class PublicationDetailsService {
     const existing = await this.authorshipRepository.findOne({
       where: { publication: { id: publicationId }, profile: { id: profileId } },
     });
+    const hasVerdict = order.authorPosition != null || order.isFirstAuthor != null;
+    const source = hasVerdict ? firstAuthorSourceFor(discoveredVia) : null;
+
     if (existing) {
-      // Solo se rellenan huecos: si ya habia dato, un re-sync no lo pisa.
+      // Solo se rellenan huecos: si ya habia dato, un re-sync no lo pisa. La
+      // excepcion es un valor que puso el enriquecimiento (Crossref/OpenAlex):
+      // lo que reporta la plataforma vale mas.
+      if (hasVerdict && isExternalFirstAuthorSource(existing.firstAuthorSource)) {
+        existing.authorPosition = order.authorPosition;
+        existing.isFirstAuthor = order.isFirstAuthor;
+        existing.firstAuthorSource = source;
+        existing.enrichmentReason = null;
+        await this.authorshipRepository.save(existing);
+        return;
+      }
       let changed = false;
       if (existing.authorPosition == null && order.authorPosition != null) {
         existing.authorPosition = order.authorPosition;
@@ -205,7 +226,11 @@ export class PublicationDetailsService {
         existing.isFirstAuthor = order.isFirstAuthor;
         changed = true;
       }
-      if (changed) await this.authorshipRepository.save(existing);
+      if (changed) {
+        existing.firstAuthorSource = existing.firstAuthorSource ?? source;
+        existing.enrichmentReason = null;
+        await this.authorshipRepository.save(existing);
+      }
       return;
     }
     const authorship = this.authorshipRepository.create({
@@ -214,6 +239,7 @@ export class PublicationDetailsService {
       discoveredVia,
       authorPosition: order.authorPosition,
       isFirstAuthor: order.isFirstAuthor,
+      firstAuthorSource: source,
     });
     await this.authorshipRepository.save(authorship);
   }
@@ -299,6 +325,45 @@ export class PublicationDetailsService {
     }
 
     return dedupeByPriority(pubs);
+  }
+
+  /**
+   * Completa documentType en las publicaciones que ya estaban guardadas antes
+   * de que existiera la columna, a partir de los snapshots de cada
+   * plataforma. Solo toca las que siguen en null, salvo para marcar
+   * CONFERENCE (misma regla que mergeDocumentType).
+   */
+  async applyDocumentTypes(
+    platform: string,
+    items: Array<{ externalPublicationId: string; documentType: string }>,
+  ): Promise<number> {
+    if (items.length === 0) return 0;
+    const result = await this.publicationRepository.query(
+      `
+      UPDATE publication_details pd
+      SET "documentType" = CASE
+            WHEN pd."documentType" IS NULL THEN i.document_type
+            ELSE 'CONFERENCE'
+          END
+      FROM jsonb_to_recordset($2::jsonb) AS i(external_id text, document_type text)
+      WHERE pd.sources @> jsonb_build_array(jsonb_build_object('platform', $1::text, 'externalPublicationId', i.external_id))
+        AND (pd."documentType" IS NULL OR (i.document_type = 'CONFERENCE' AND pd."documentType" <> 'CONFERENCE'))
+      `,
+      [
+        platform,
+        JSON.stringify(items.map((i) => ({ external_id: i.externalPublicationId, document_type: i.documentType }))),
+      ],
+    );
+    return Array.isArray(result) && typeof result[1] === 'number' ? result[1] : 0;
+  }
+
+  /** Publicaciones de una plataforma que todavía no tienen documentType. */
+  async countMissingDocumentType(platform: string): Promise<number> {
+    return this.publicationRepository
+      .createQueryBuilder('pd')
+      .where('pd.documentType IS NULL')
+      .andWhere('pd.sources @> :src::jsonb', { src: JSON.stringify([{ platform }]) })
+      .getCount();
   }
 
   async resetAll(): Promise<{ deletedPublications: number; deletedAuthorships: number }> {

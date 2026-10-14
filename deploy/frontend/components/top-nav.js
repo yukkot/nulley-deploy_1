@@ -14,7 +14,7 @@ const ADMIN_LINKS = [
   { href: '/admin/upload-excel', label: 'Upload Excel', title: 'Upload Excel file' },
   { href: '/admin/upload-jcr', label: 'Upload JCR / SJR', title: 'Upload JCR and Scimago CSV' },
   { href: '/admin/sync-platforms', label: 'Sync WOS/Scopus', title: 'Sincronizar WOS y Scopus' },
-  { href: '/admin/enrich-author-position', label: 'Enrich Author Position', title: 'Cross ORCID → Crossref to resolve Unknown author positions' },
+  { href: '/admin/enrich-author-position', label: 'Enrich Author Position', title: 'Resolve Unknown first authors with Crossref and OpenAlex' },
   { href: '/admin/add-publication', label: 'Add Publication', title: 'Agregar publicación manualmente' },
   { href: '/admin/manage-publications', label: 'Manage Publications', title: 'Editar o eliminar publicaciones manuales' },
   { href: '/admin/imports', label: 'Imports', title: 'View import history' },

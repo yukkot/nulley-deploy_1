@@ -62,6 +62,12 @@ export class PublicationDetail {
   @Column({ type: 'varchar', length: 100, nullable: true })
   documentStatus: string | null;
 
+  // ARTICLE | REVIEW | CONFERENCE | BOOK | EDITORIAL | OTHER (ver
+  // document-type.util.ts). Sirve para contar aparte los papers de congreso,
+  // que no tienen cuartil JCR ni (casi nunca) SJR. null = desconocido.
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  documentType: string | null;
+
   // Indica si la publicación fue agregada manualmente por un administrador
   // (en lugar de venir de un sync con WOS/Scopus). Default false.
   @Column({ type: 'boolean', default: false })

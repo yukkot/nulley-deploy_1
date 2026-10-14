@@ -19,12 +19,6 @@ const PLATFORM_LABELS = {
 const PAGE_SIZE_OPTIONS = [10, 20, 30];
 const ALL_YEARS = '__all__'; 
 
-// Los dos graficos de torta se pueden ver desde dos fuentes. Ojo que "SCOPUS"
-// significa algo distinto en cada uno, porque Scimago no publica datos de
-// autoria: en el de cuartiles son los cuartiles SJR de Scimago, y en el de
-// primer autor son las posiciones que reporta la API de Scopus.
-const SOURCES = ['JCR', 'SCOPUS'];
-
 // Vistas del grafico de barras por ano. Se pueden activar varias a la vez:
 // con mas de una las barras se dibujan superpuestas.
 const CHART_PLATFORMS = ['ALL', 'WOS', 'SCOPUS'];
@@ -56,11 +50,6 @@ function pubIsFrom(pub, platform) {
   );
 }
 
-
-const AUTHOR_SOURCE_TITLES = {
-  JCR: 'Only the author position reported by Web of Science',
-  SCOPUS: 'Web of Science position, plus Scopus’ position where WoS did not report one',
-};
 
 const QUARTILE_CAPTIONS = {
   WOS: 'JCR quartile (Web of Science), from the JCR file uploaded in Admin.',
@@ -127,10 +116,6 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
   const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'list'
 
-  // Fuente de datos de cada grafico de torta. Arrancan en JCR para que la
-  // vista por defecto sea la de siempre.
-  const [authorSource, setAuthorSource] = useState('JCR');       // 'JCR' | 'SCOPUS'
-
   // Plataformas activas en el grafico de barras. Nunca queda vacio: si solo
   // hay una activa, volver a pulsarla no la apaga.
   const [chartPlatforms, setChartPlatforms] = useState(['ALL']);
@@ -169,12 +154,7 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
 
   const metrics = useMemo(() => computeMetrics(pubs, researcherId), [pubs, researcherId]);
 
-  const activeAuthorCounts =
-    authorSource === 'JCR' ? metrics.firstAuthorCounts : metrics.firstAuthorCountsWithScopus;
-  const scopusRecovers = Math.max(
-    0,
-    metrics.firstAuthorCounts.unknown - metrics.firstAuthorCountsWithScopus.unknown,
-  );
+  const authorCounts = metrics.firstAuthorCounts;
 
   // Una serie por plataforma activa. pubs ya viene deduplicado del backend,
   // asi que un paper indexado en ambas plataformas es un solo registro cuyo
@@ -428,27 +408,17 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
         <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
           <div style={donutHeaderStyle}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>First author vs. co-author</h3>
-            <SourceToggle
-              value={authorSource}
-              onChange={setAuthorSource}
-              titles={AUTHOR_SOURCE_TITLES}
-              ariaLabel="Author position source"
-            />
           </div>
           <GenericDonut
             segments={[
-              { key: 'first', label: 'First author', value: activeAuthorCounts.first, color: '#e8862e' },
-              { key: 'coAuthor', label: 'Co-author', value: activeAuthorCounts.coAuthor, color: '#4d9aad' },
-              { key: 'unknown', label: 'Unknown', value: activeAuthorCounts.unknown, color: '#94a3b8' },
+              { key: 'first', label: 'First author', value: authorCounts.first, color: '#e8862e' },
+              { key: 'coAuthor', label: 'Co-author', value: authorCounts.coAuthor, color: '#4d9aad' },
+              { key: 'unknown', label: 'Unknown', value: authorCounts.unknown, color: '#94a3b8' },
             ]}
           />
-          {activeAuthorCounts.unknown > 0 && (
+          {authorCounts.unknown > 0 && (
             <p style={donutCaptionStyle}>
-              {authorSource === 'SCOPUS'
-                ? `Neither Web of Science nor Scopus reported an author order for ${activeAuthorCounts.unknown} of these papers, or the profile hasn't been re-synced since this data started being captured.`
-                : scopusRecovers > 0
-                  ? `Web of Science didn't report an author order for ${activeAuthorCounts.unknown} of these papers. Switch to SCOPUS to fill in the ${scopusRecovers} that Scopus does report.`
-                  : `Web of Science didn't report an author order for ${activeAuthorCounts.unknown} of these papers, and Scopus doesn't report one for them either.`}
+              {`For ${authorCounts.unknown} of these papers no source (Web of Science, Scopus, Crossref or OpenAlex) could tell whether the researcher is the first author.`}
             </p>
           )}
         </div>
@@ -491,8 +461,7 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
   );
 }
 
-// Botones ALL / WOS / SCOPUS del grafico de barras. A diferencia de
-// SourceToggle, aqui la seleccion es multiple.
+// Botones ALL / WOS / SCOPUS del grafico de barras. La seleccion es multiple.
 function ChartPlatformToggle({ value, onChange }) {
   const isActive = (p) => value.includes(p);
   return (
@@ -511,26 +480,6 @@ function ChartPlatformToggle({ value, onChange }) {
           style={sourceToggleStyle(isActive(p))}
         >
           {p}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// Par de botones JCR / SCOPUS que encabeza cada grafico de torta.
-function SourceToggle({ value, onChange, titles, ariaLabel }) {
-  return (
-    <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }} role="group" aria-label={ariaLabel}>
-      {SOURCES.map((source) => (
-        <button
-          key={source}
-          type="button"
-          onClick={() => onChange(source)}
-          aria-pressed={value === source}
-          title={titles?.[source]}
-          style={sourceToggleStyle(value === source)}
-        >
-          {source}
         </button>
       ))}
     </div>

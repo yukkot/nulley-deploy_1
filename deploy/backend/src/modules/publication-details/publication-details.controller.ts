@@ -1,10 +1,11 @@
-import {Controller,Get,Param,ParseUUIDPipe,Post,Query,UseGuards} from '@nestjs/common';
+import {Controller,Get,Inject,Param,ParseUUIDPipe,Post,Query,UseGuards,forwardRef} from '@nestjs/common';
 import { PublicationDetailsService } from './publication-details.service';
 import { ScopusFetcherService } from '../scopus-fetcher/scopus-fetcher.service';
 import { WosFetcherService } from '../wos-fetcher/wos-fetcher.service';
 import { SjrResolverService } from '../sjr-resolver/sjr-resolver.service';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
+import { FirstAuthorEnrichmentService } from '../first-author-enrichment/first-author-enrichment.service';
 
 @Controller('publication-details')
 export class PublicationDetailsController {
@@ -13,6 +14,8 @@ export class PublicationDetailsController {
     private readonly scopusFetcherService: ScopusFetcherService,
     private readonly wosFetcherService: WosFetcherService,
     private readonly sjrResolverService: SjrResolverService,
+    @Inject(forwardRef(() => FirstAuthorEnrichmentService))
+    private readonly enrichmentService: FirstAuthorEnrichmentService,
   ) {}
 
   /**
@@ -74,12 +77,21 @@ export class PublicationDetailsController {
     const reset = await this.publicationDetailsService.resetAll();
     const scopus = await this.scopusFetcherService.reprocessAllSnapshots();
     const wos = await this.wosFetcherService.reprocessAllSnapshots();
+    // El TRUNCATE se llevó los veredictos de primer autor que no vienen en
+    // los snapshots (resolver de Scopus, Crossref, OpenAlex). Se recalculan
+    // en background; el avance se ve en Admin → Enrich Author Position.
+    const enrichment = this.enrichmentService.startEnrichJob({
+      trigger: 'rebuild',
+      resolveScopusFirst: true,
+    });
     return {
       reset,
       scopus,
       wos,
+      enrichmentJobId: enrichment.id,
       message:
-        'Rebuild complete. All publications were re-processed from MongoDB snapshots; no external API calls were made.',
+        'Rebuild complete. All publications were re-processed from MongoDB snapshots. ' +
+        'First-author data is being re-resolved in the background (Scopus, Crossref, OpenAlex).',
     };
   }
 }

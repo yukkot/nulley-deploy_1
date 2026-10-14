@@ -9,6 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PublicationDetail } from './entities/publication-detail.entity';
 import { PublicationAuthorship } from './entities/publication-authorship.entity';
+import { CONFERENCE_VENUE_PATTERN, documentTypeFromBibtex } from './document-type.util';
 import { ResearcherProfile } from '../researcher-profiles/entities/researcher-profile.entity';
 import { JcrResolverService } from '../jcr-resolver/jcr-resolver.service';
 import {
@@ -61,6 +62,23 @@ export class ManualPublicationsService implements OnModuleInit {
     const authorUpdated = Array.isArray(authorResult) ? authorResult[1] : 0;
     if (authorUpdated > 0) {
       this.logger.log(`Backfilled isFirstAuthor on ${authorUpdated} manual authorship(s)`);
+    }
+
+    // Las manuales no tienen snapshot de WOS/Scopus del que sacar el tipo de
+    // documento: si el nombre del evento lo delata, se marcan como congreso.
+    const typeResult = await this.publicationRepo.query(
+      `
+      UPDATE publication_details
+      SET "documentType" = 'CONFERENCE'
+      WHERE "isManual" = true
+        AND "documentType" IS NULL
+        AND journal ~* $1
+      `,
+      [CONFERENCE_VENUE_PATTERN],
+    );
+    const typeUpdated = Array.isArray(typeResult) ? typeResult[1] : 0;
+    if (typeUpdated > 0) {
+      this.logger.log(`Marked ${typeUpdated} manual publication(s) as CONFERENCE by venue name`);
     }
   }
 
@@ -116,6 +134,7 @@ export class ManualPublicationsService implements OnModuleInit {
       isManual: true,
       manualSource: dto.manualSource,
       documentStatus: null,
+      documentType: dto.documentType ?? null,
     });
 
     const saved = await this.publicationRepo.save(pub);
@@ -312,6 +331,7 @@ export class ManualPublicationsService implements OnModuleInit {
         quartile: null,
         jif: null,
         manualSource: 'bibtex',
+        documentType: documentTypeFromBibtex(entryType),
         authors: [], // se llena desde los mappings del frontend
       });
     }
@@ -379,6 +399,7 @@ export class ManualPublicationsService implements OnModuleInit {
         // gráficos, porque ambos leen isFirstAuthor, no authorPosition.
         isFirstAuthor:
           author.authorPosition == null ? null : author.authorPosition === 1,
+        firstAuthorSource: author.authorPosition == null ? null : 'MANUAL',
       });
       await this.authorshipRepo.save(authorship);
     }

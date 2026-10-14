@@ -102,6 +102,8 @@ services:
       # --- APIs externas ---
       WOS_API_KEY: ${WOS_API_KEY}
       SCOPUS_API_KEY: ${SCOPUS_API_KEY}
+      ENRICHMENT_CONTACT_EMAIL: ${ENRICHMENT_CONTACT_EMAIL:-}
+      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
       # --- CORS: dominio(s) público(s) del frontend, separados por coma ---
       FRONTEND_URL: ${FRONTEND_URL}
       # Saltos de proxy en los que confiar para resolver la IP real del cliente

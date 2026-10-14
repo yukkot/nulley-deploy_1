@@ -15,6 +15,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { DOCUMENT_TYPES, DocumentType } from '../document-type.util';
 
 export class ManualAuthorInput {
   /** UUID del researcher en el sistema */
@@ -78,6 +79,11 @@ export class CreateManualPublicationDto {
 
   @IsIn(['form', 'bibtex'])
   manualSource: 'form' | 'bibtex';
+
+  /** Tipo de documento; en BibTeX sale del tipo de entrada (@inproceedings → CONFERENCE). */
+  @IsOptional()
+  @IsIn([...DOCUMENT_TYPES])
+  documentType?: DocumentType | null;
 
   /** Investigadores UCN asociados a esta publicación */
   @IsArray()

@@ -1,3 +1,5 @@
+import { DocumentType } from '../document-type.util';
+
 export interface UpsertPublicationDetailInput {
   title: string;
   journal: string | null;
@@ -11,4 +13,5 @@ export interface UpsertPublicationDetailInput {
   profileId: string;
   authorPosition?: number | null;
   isFirstAuthor?: boolean | null;
+  documentType?: DocumentType | null;
 }

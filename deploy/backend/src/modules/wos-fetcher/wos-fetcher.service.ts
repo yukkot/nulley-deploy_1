@@ -1,4 +1,4 @@
-import {Injectable,Logger,InternalServerErrorException,ServiceUnavailableException,NotFoundException} from '@nestjs/common';
+import {Injectable,Logger,OnModuleInit,InternalServerErrorException,ServiceUnavailableException,NotFoundException} from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { lastValueFrom } from 'rxjs';
@@ -7,6 +7,7 @@ import { Repository } from 'typeorm';
 import { ResearcherProfile } from '../researcher-profiles/entities/researcher-profile.entity';
 import { PublicationDetailsService } from '../publication-details/publication-details.service';
 import { ApiSnapshotsService } from '../api-snapshots/api-snapshots.service';
+import { documentTypeFromWos, mergeDocumentType } from '../publication-details/document-type.util';
 
 export interface WosSyncResult {
   profileId: string;
@@ -18,7 +19,7 @@ export interface WosSyncResult {
 }
 
 @Injectable()
-export class WosFetcherService {
+export class WosFetcherService implements OnModuleInit {
   private readonly logger = new Logger(WosFetcherService.name);
 
   private static readonly API_BASE =
@@ -94,6 +95,36 @@ export class WosFetcherService {
       fetched: documents.length,
       publications: documents.map((doc) => this.normalizeForPreview(doc)),
     };
+  }
+
+  /**
+   * documentType es nuevo: las publicaciones que ya estaban guardadas lo
+   * toman de los snapshots de WOS al arrancar. Si no falta ninguna, ni
+   * siquiera lee Mongo. Un error aquí no impide que la API arranque.
+   */
+  async onModuleInit(): Promise<void> {
+    try {
+      const missing = await this.publicationDetailsService.countMissingDocumentType(WosFetcherService.PLATFORM_CODE);
+      if (missing === 0) return;
+
+      const types = new Map<string, string>();
+      const snapshots = await this.apiSnapshotsService.findSuccessfulByPlatform(WosFetcherService.PLATFORM_CODE);
+      for (const snapshot of snapshots) {
+        for (const doc of this.flattenHits(snapshot.rawResponse)) {
+          const id = doc?.uid ?? doc?.id;
+          const type = documentTypeFromWos(doc);
+          if (id && type) types.set(id, mergeDocumentType(types.get(id), type) as string);
+        }
+      }
+
+      const updated = await this.publicationDetailsService.applyDocumentTypes(
+        WosFetcherService.PLATFORM_CODE,
+        [...types].map(([externalPublicationId, documentType]) => ({ externalPublicationId, documentType })),
+      );
+      if (updated > 0) this.logger.log(`Backfilled documentType on ${updated} publication(s) from WOS snapshots`);
+    } catch (err) {
+      this.logger.warn(`documentType backfill skipped: ${(err as Error).message}`);
+    }
   }
 
   async reprocessAllSnapshots(): Promise<{
@@ -276,6 +307,7 @@ export class WosFetcherService {
       profileId,
       authorPosition: this.findAuthorPosition(doc, profileExternalId),
       documentStatus: this.detectDocumentStatus(doc),
+      documentType: documentTypeFromWos(doc),
     };
   }
 
