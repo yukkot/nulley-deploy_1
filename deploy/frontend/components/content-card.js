@@ -1,5 +1,6 @@
 import { formatDate } from '@/lib/site-data';
 import QuartilePills from '@/components/quartile-pills';
+import WosIndexPills from '@/components/wos-index-pills';
 
 const PLATFORM_BADGE = {
   WOS:    { label: 'Web of Science', short: 'WoS',    bg: 'rgba(110,52,140,0.18)',  text: '#a96fd0', border: 'rgba(150,80,190,0.45)' },
@@ -40,10 +41,10 @@ function PlatformPill({ platform }) {
 
 export default function ContentCard({
   title, owner, date, publishedDate, year, badge, summary, stat, tone, paperUrl, paperLabel,
-  quartile, sjrQuartile, jif,
+  quartile, sjrQuartile, jif, wosEditions, wosCategories,
 }) {
   const platform = (badge || '').toUpperCase();
-  const hasPills = quartile || sjrQuartile || jif || PLATFORM_BADGE[platform];
+  const hasPills = quartile || sjrQuartile || jif || wosEditions || wosCategories || PLATFORM_BADGE[platform];
 
   return (
     <article
@@ -64,6 +65,7 @@ export default function ContentCard({
       {hasPills && (
         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1rem' }}>
           <QuartilePills quartile={quartile} sjrQuartile={sjrQuartile} />
+          <WosIndexPills wosEditions={wosEditions} wosCategories={wosCategories} />
           <JifPill jif={jif} />
           <PlatformPill platform={badge} />
         </div>

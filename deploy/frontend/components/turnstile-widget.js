@@ -24,7 +24,7 @@ let scriptPromise = null;
 
 function loadTurnstileScript() {
   if (typeof window === 'undefined') {
-    return Promise.reject(new Error('Turnstile solo carga en el navegador'));
+    return Promise.reject(new Error('Turnstile only loads in the browser'));
   }
   if (window.turnstile) return Promise.resolve(window.turnstile);
   if (scriptPromise) return scriptPromise;
@@ -38,7 +38,7 @@ function loadTurnstileScript() {
     script.onerror = () => {
       // Se limpia la promesa para que un reintento posterior vuelva a pedirlo.
       scriptPromise = null;
-      reject(new Error('No se pudo cargar el script de Turnstile'));
+      reject(new Error('Could not load the Turnstile script'));
     };
     document.head.appendChild(script);
   });
@@ -112,13 +112,13 @@ export default function TurnstileWidget({ onVerify, onExpire, onError, resetSign
           'timeout-callback': () => handlers.current.onExpire?.(),
           'error-callback': () => {
             handlers.current.onExpire?.();
-            fail('El captcha no pudo completarse. Recarga la página e intenta de nuevo.');
+            fail('The captcha could not be completed. Reload the page and try again.');
           },
         });
       })
       .catch(() => {
         if (cancelled) return;
-        fail('No se pudo cargar la verificación de Cloudflare. Revisa tu conexión y vuelve a intentar.');
+        fail('Could not load the Cloudflare check. Check your connection and try again.');
       });
 
     return () => {

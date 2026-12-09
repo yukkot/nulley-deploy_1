@@ -36,6 +36,9 @@ export default function Footer() {
   return (
     <div className="footer-inner">
       <p className="footer-eyebrow">Investigación EIC — Academic portal</p>
+      <p className="footer-attribution">
+        Journal Impact Factor (JIF) and JCR quartiles: Journal Citation Reports™, Clarivate.
+      </p>
       <div className="footer-devs">
         {DEVELOPERS.map((dev) => (
           <div key={dev.name} className="footer-dev">

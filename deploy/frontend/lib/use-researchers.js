@@ -91,10 +91,10 @@ export function useCreateResearcher() {
       if (result && result.id) {
         return result;
       } else {
-        throw new Error('No se pudo crear el investigador (sin conexión al servidor)');
+        throw new Error('Could not create the researcher (no connection to the server)');
       }
     } catch (err) {
-      const msg = err.message || 'Error al crear investigador';
+      const msg = err.message || 'Could not create the researcher';
       setError(msg);
       throw err;
     } finally {
@@ -124,10 +124,10 @@ export function useCreateResearcherProfile() {
       if (result && result.id) {
         return result;
       } else {
-        throw new Error('No se pudo crear el perfil (sin conexión al servidor)');
+        throw new Error('Could not create the profile (no connection to the server)');
       }
     } catch (err) {
-      const msg = err.message || 'Error al crear perfil';
+      const msg = err.message || 'Could not create the profile';
       setError(msg);
       throw err;
     } finally {

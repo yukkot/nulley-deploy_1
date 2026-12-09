@@ -1,22 +1,25 @@
 'use client';
 
 import { useState } from 'react';
+import FilePicker from '@/components/admin/file-picker';
 
 export default function UploadJcrForm() {
   const [file, setFile] = useState(null);
-  const [year, setYear] = useState(new Date().getFullYear());
+  // Clarivate publica a fines de junio la edición con los datos del año anterior.
+  const [year, setYear] = useState(() => {
+    const now = new Date();
+    return now.getMonth() >= 6 ? now.getFullYear() - 1 : now.getFullYear() - 2;
+  });
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
-  function handleFileChange(e) {
-    const selectedFile = e.target.files?.[0];
-    if (!selectedFile) return;
-    const isJson =
-      selectedFile.type === 'application/json' ||
-      /\.json$/i.test(selectedFile.name);
-    if (!isJson) {
-      setError('Select a JSON file (.json)');
+  function handleFile(selectedFile) {
+    // El JSON reducido de siempre o el export completo del JCR (.xlsx / .csv),
+    // que trae además los índices WoS y las categorías.
+    const isAccepted = /\.(json|xlsx|csv)$/i.test(selectedFile.name);
+    if (!isAccepted) {
+      setError('Select the JCR file (.xlsx, .csv or .json)');
       setFile(null);
       return;
     }
@@ -51,8 +54,6 @@ export default function UploadJcrForm() {
       const data = await response.json();
       setResult(data);
       setFile(null);
-      const fileInput = document.querySelector('#jcr-file');
-      if (fileInput) fileInput.value = '';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
@@ -63,7 +64,7 @@ export default function UploadJcrForm() {
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <div className="field-group">
-        <label className="field-label" htmlFor="jcr-year">Year of JCR Publication</label>
+        <label className="field-label" htmlFor="jcr-year">JCR edition year</label>
         <input
           id="jcr-year"
           type="number"
@@ -78,16 +79,15 @@ export default function UploadJcrForm() {
       </div>
 
       <div className="field-group">
-        <label className="field-label" htmlFor="jcr-file">Select the JSON file from the JCR</label>
-        <input
+        <span className="field-label">JCR file</span>
+        <FilePicker
           id="jcr-file"
-          type="file"
-          accept=".json,application/json"
-          onChange={handleFileChange}
+          accept=".xlsx,.csv,.json"
           disabled={loading}
-          style={{ fontSize: '0.9rem' }}
+          file={file}
+          onSelect={handleFile}
+          hint=".xlsx, .csv or .json"
         />
-        {file && <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--muted)' }}>{file.name}</p>}
       </div>
 
       {error && (
@@ -104,6 +104,7 @@ export default function UploadJcrForm() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
             <Metric label="Journals in file" value={result.totalInFile} />
             <Metric label="Saved (with ISSN)" value={result.saved} color="#16a34a" />
+            <Metric label="With WoS index" value={result.withEditions} />
             <Metric label="Discarded (no ISSN)" value={result.withoutIssn} color="#92400e" />
             <Metric label="Publications updated" value={result.reapply?.updated ?? 0} color="#16a34a" />
           </div>

@@ -733,6 +733,13 @@ main {
   color: var(--muted);
 }
 
+/* Atribución exigida por los términos de uso del JCR (Clarivate). */
+.footer-attribution {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
 .footer-devs {
   display: flex;
   flex-wrap: wrap;

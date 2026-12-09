@@ -104,6 +104,8 @@ export class ManualPublicationsService implements OnModuleInit {
     let quartile = dto.quartile ?? null;
     let jif = dto.jif ?? null;
     let jcrYear: number | null = null;
+    let jcrEditions: string | null = null;
+    let jcrCategories: string | null = null;
 
     if (dto.issn && !quartile) {
       const normalizedIssn = this.jcrResolver.normalizeIssn(dto.issn);
@@ -113,6 +115,8 @@ export class ManualPublicationsService implements OnModuleInit {
         quartile = resolved.quartile;
         jif = resolved.jif;
         jcrYear = resolved.jcrYear;
+        jcrEditions = resolved.editions;
+        jcrCategories = resolved.categories;
       }
     } else {
       this.logger.log(`JCR lookup skipped — issn: ${JSON.stringify(dto.issn)}, quartile: ${JSON.stringify(quartile)}`);
@@ -130,6 +134,8 @@ export class ManualPublicationsService implements OnModuleInit {
       quartile,
       jif,
       jcrYear,
+      jcrEditions,
+      jcrCategories,
       sources: [{ platform: 'MANUAL', externalPublicationId: '' }],
       isManual: true,
       manualSource: dto.manualSource,
@@ -205,6 +211,8 @@ export class ManualPublicationsService implements OnModuleInit {
           pub.quartile = resolved.quartile;
           pub.jif = resolved.jif;
           pub.jcrYear = resolved.jcrYear;
+          pub.jcrEditions = resolved.editions;
+          pub.jcrCategories = resolved.categories;
         }
       }
     }

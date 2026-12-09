@@ -8,6 +8,7 @@ import SimpleChart from '@/components/simple-chart';
 import ContentCard from '@/components/content-card';
 import QuartileDonut from '@/components/quartile-donut';
 import QuartilePills from '@/components/quartile-pills';
+import WosIndexPills, { wosIndexProps } from '@/components/wos-index-pills';
 import GenericDonut from '@/components/generic-donut';
 
 const TONES = ['indigo', 'sky', 'rose', 'emerald', 'violet', 'amber'];
@@ -52,7 +53,7 @@ function pubIsFrom(pub, platform) {
 
 
 const QUARTILE_CAPTIONS = {
-  WOS: 'JCR quartile (Web of Science), from the JCR file uploaded in Admin.',
+  WOS: 'JCR quartile (Web of Science). Source: Journal Citation Reports™, Clarivate.',
   SCOPUS: 'SJR best quartile (Scimago, built on Scopus) — the best quartile the journal reaches in any of its categories.',
 };
 
@@ -92,6 +93,7 @@ function mapToCard(pub, index) {
     quartile: pub.quartile || null,
     sjrQuartile: pub.sjrQuartile || null,
     jif: pub.jif || null,
+    ...wosIndexProps(pub),
   };
 }
 
@@ -387,9 +389,12 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
           <div style={donutHeaderStyle}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>WOS quartile distribution</h3>
           </div>
+          {/* En WOS solo se grafican los papers con cuartil JCR: los de
+              congreso y los sin cuartil quedan fuera de la torta. */}
           <QuartileDonut
             counts={metrics.quartileCounts}
             emptyMessage={QUARTILE_EMPTY.WOS}
+            hide={['conference', 'none']}
           />
           <p style={donutCaptionStyle}>{QUARTILE_CAPTIONS.WOS}</p>
         </div>
@@ -591,6 +596,7 @@ function PublicationRow({ pub }) {
       </div>
 
       <QuartilePills quartile={pub.quartile} sjrQuartile={pub.sjrQuartile} size="sm" />
+      <WosIndexPills {...wosIndexProps(pub)} size="sm" />
       {pub.jif && (
         <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', backgroundColor: 'var(--surface-panel)', color: 'var(--text)', border: '1px solid var(--border)' }}>JIF {pub.jif}</span>
       )}

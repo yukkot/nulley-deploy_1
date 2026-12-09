@@ -41,6 +41,8 @@ export class PublicationDetailsService {
     quartile: string | null;
     jif: string | null;
     jcrYear: number | null;
+    jcrEditions: string | null;
+    jcrCategories: string | null;
     sjrQuartile: string | null;
   } {
     // Los dos cuartiles se resuelven por separado y son independientes: el
@@ -56,10 +58,12 @@ export class PublicationDetailsService {
         quartile: jcr.quartile,
         jif: jcr.jif,
         jcrYear: jcr.jcrYear,
+        jcrEditions: jcr.editions,
+        jcrCategories: jcr.categories,
         sjrQuartile,
       };
     }
-    return { quartile: null, jif: null, jcrYear: null, sjrQuartile };
+    return { quartile: null, jif: null, jcrYear: null, jcrEditions: null, jcrCategories: null, sjrQuartile };
   }
 
   /**
@@ -111,6 +115,8 @@ export class PublicationDetailsService {
         quartile: metrics.quartile,
         jif: metrics.jif,
         jcrYear: metrics.jcrYear,
+        jcrEditions: metrics.jcrEditions,
+        jcrCategories: metrics.jcrCategories,
         sjrQuartile: metrics.sjrQuartile,
         sources: [newSource],
         url: this.buildUrl(input),
@@ -159,9 +165,62 @@ export class PublicationDetailsService {
   }
 
 
+  /**
+   * Cobertura de métricas para el panel de inicio del admin: cuántas
+   * publicaciones de cada plataforma tienen cuartil (JCR para WoS, SJR para
+   * Scopus) e índice WoS. Los congresos se cuentan aparte porque casi nunca
+   * tienen cuartil y no indican que falte subir un archivo.
+   */
+  async metricsCoverage(): Promise<{
+    total: number;
+    wos: number;
+    wosWithJcrQuartile: number;
+    wosWithIndex: number;
+    wosConference: number;
+    scopus: number;
+    scopusWithSjrQuartile: number;
+    scopusConference: number;
+    manual: number;
+  }> {
+    const quartile = "IN ('Q1','Q2','Q3','Q4')";
+    const raw = await this.publicationRepository
+      .createQueryBuilder('p')
+      .select('COUNT(*)', 'total')
+      .addSelect(`COUNT(*) FILTER (WHERE p.sources @> :wos)`, 'wos')
+      .addSelect(`COUNT(*) FILTER (WHERE p.sources @> :wos AND p.quartile ${quartile})`, 'wosWithJcrQuartile')
+      .addSelect(`COUNT(*) FILTER (WHERE p.sources @> :wos AND p."jcrEditions" IS NOT NULL)`, 'wosWithIndex')
+      .addSelect(`COUNT(*) FILTER (WHERE p.sources @> :wos AND p."documentType" = 'CONFERENCE')`, 'wosConference')
+      .addSelect(`COUNT(*) FILTER (WHERE p.sources @> :scopus)`, 'scopus')
+      .addSelect(`COUNT(*) FILTER (WHERE p.sources @> :scopus AND p."sjrQuartile" ${quartile})`, 'scopusWithSjrQuartile')
+      .addSelect(`COUNT(*) FILTER (WHERE p.sources @> :scopus AND p."documentType" = 'CONFERENCE')`, 'scopusConference')
+      .addSelect(`COUNT(*) FILTER (WHERE p."isManual" = true)`, 'manual')
+      .setParameters({ wos: '[{"platform":"WOS"}]', scopus: '[{"platform":"SCOPUS"}]' })
+      .getRawOne();
+    const n = (key: string) => Number(raw?.[key] ?? 0);
+    return {
+      total: n('total'),
+      wos: n('wos'),
+      wosWithJcrQuartile: n('wosWithJcrQuartile'),
+      wosWithIndex: n('wosWithIndex'),
+      wosConference: n('wosConference'),
+      scopus: n('scopus'),
+      scopusWithSjrQuartile: n('scopusWithSjrQuartile'),
+      scopusConference: n('scopusConference'),
+      manual: n('manual'),
+    };
+  }
+
   async reapplyMetrics(): Promise<{ scanned: number; updated: number }> {
     const all = await this.publicationRepository.find();
     let updated = 0;
+
+    // El CSV de Scimago vive solo en memoria: después de reiniciar el backend
+    // no está cargado hasta que se vuelve a subir. Sin esto, subir el JCR en
+    // ese momento dejaba en null el cuartil SJR de todas las publicaciones.
+    const keepSjr = !this.sjrResolver.ready;
+    if (keepSjr) {
+      this.logger.warn('Reapply metrics: CSV de Scimago no cargado; se conserva el cuartil SJR guardado');
+    }
 
     const BATCH = 500;
     for (let i = 0; i < all.length; i += BATCH) {
@@ -169,15 +228,20 @@ export class PublicationDetailsService {
       const changed: PublicationDetail[] = [];
       for (const pub of slice) {
         const m = this.resolveMetrics(pub.issn);
+        if (keepSjr) m.sjrQuartile = pub.sjrQuartile;
         if (
           pub.quartile !== m.quartile ||
           pub.jif !== m.jif ||
           pub.jcrYear !== m.jcrYear ||
+          pub.jcrEditions !== m.jcrEditions ||
+          pub.jcrCategories !== m.jcrCategories ||
           pub.sjrQuartile !== m.sjrQuartile
         ) {
           pub.quartile = m.quartile;
           pub.jif = m.jif;
           pub.jcrYear = m.jcrYear;
+          pub.jcrEditions = m.jcrEditions;
+          pub.jcrCategories = m.jcrCategories;
           pub.sjrQuartile = m.sjrQuartile;
           changed.push(pub);
           updated += 1;

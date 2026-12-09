@@ -174,6 +174,11 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
   return { years, rows };
 }
 
+/** "SCIE;SSCI" → "SCIE, SSCI". */
+function formatEditions(editions) {
+  return (editions || '').split(';').filter(Boolean).join(', ');
+}
+
 function buildPlatformPublicationRows(allPublications) {
   const wosRows = [];
   const scopusRows = [];
@@ -228,8 +233,11 @@ function buildPlatformPublicationRows(allPublications) {
         'Quartile (JCR)': platformCode === 'SCOPUS' ? '' : (pub.quartile || ''),
         'Quartile (SJR)': platformCode === 'SCOPUS' ? (pub.sjrQuartile || '') : '',
         'JIF': pub.jif || '',
+        // Índice y categoría WoS: solo importan en WOS (Scopus no los usa).
+        'WoS Index': platformCode === 'SCOPUS' ? '' : formatEditions(pub.jcrEditions),
+        'Category (JCR)': platformCode === 'SCOPUS' ? '' : (pub.jcrCategories || ''),
         'Citations': pub.citedByCount || 0,
-        'Manual': pub.isManual ? '✓' : '',
+        'Manual': pub.isManual ? 'Yes' : 'No',
         'DOI': pub.doi || '',
         'First Author': firstAuthorLabel(isFirstAuthorFlag(a)),
       };
