@@ -12,6 +12,10 @@ export class JournalImpact {
   @PrimaryColumn({ type: 'varchar', length: 20 })
   issn: string;
 
+  // eISSN, solo si es distinto del ISSN de la PK. El resolver indexa los dos.
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  eissn: string | null;
+
   @Column({ type: 'varchar', length: 500, nullable: true })
   journalName: string | null;
 
@@ -27,6 +31,19 @@ export class JournalImpact {
 
   @Column({ type: 'int', nullable: true })
   rank: number | null;
+
+  // Índices WoS de la revista separados por ";" en orden fijo
+  // (SCIE;SSCI;AHCI;ESCI). Ver wos-edition.util.ts.
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  editions: string | null;
+
+  // Categorías JCR separadas por "; " (los nombres llevan comas).
+  @Column({ type: 'text', nullable: true })
+  categories: string | null;
+
+  // Detalle por categoría: [{ category, edition, quartile, jifPercentile }].
+  @Column({ type: 'jsonb', nullable: true })
+  categoryQuartiles: unknown[] | null;
 
   @Index()
   @Column({ type: 'int' })

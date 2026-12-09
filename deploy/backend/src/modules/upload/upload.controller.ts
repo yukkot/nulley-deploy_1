@@ -31,6 +31,14 @@ export class UploadController {
     'application/octet-stream',
   ];
 
+  private static readonly ACCEPTED_CSV_MIMETYPES = [
+    'text/csv',
+    'application/csv',
+    'text/plain',
+    'application/vnd.ms-excel',
+    'application/octet-stream',
+  ];
+
   private static readonly ACCEPTED_JSON_MIMETYPES = [
     'application/json',
     'text/json',
@@ -62,7 +70,11 @@ export class UploadController {
     return this.excelService.importFromBuffer(file.buffer, file.originalname);
   }
 
-  /** POST /upload/jcr?year=2025 — PROTEGIDO. multipart/form-data con campo "file" (JSON). */
+  /**
+   * POST /upload/jcr?year=2025 — PROTEGIDO. multipart/form-data con campo
+   * "file": el JSON reducido de siempre o el export completo del JCR en
+   * .xlsx / .csv (con Editions y Category quartiles JSON).
+   */
   @Post('jcr')
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(FileInterceptor('file', { limits: UPLOAD_LIMITS }))
@@ -73,11 +85,15 @@ export class UploadController {
     if (!file) {
       throw new BadRequestException('No file received under field "file"');
     }
-    const isAcceptedMime = UploadController.ACCEPTED_JSON_MIMETYPES.includes(file.mimetype);
-    const hasJsonExtension = /\.json$/i.test(file.originalname);
-    if (!isAcceptedMime || !hasJsonExtension) {
+    const isJson = /\.json$/i.test(file.originalname) &&
+      UploadController.ACCEPTED_JSON_MIMETYPES.includes(file.mimetype);
+    const isXlsx = /\.xlsx$/i.test(file.originalname) &&
+      UploadController.ACCEPTED_MIMETYPES.includes(file.mimetype);
+    const isCsv = /\.csv$/i.test(file.originalname) &&
+      UploadController.ACCEPTED_CSV_MIMETYPES.includes(file.mimetype);
+    if (!isJson && !isXlsx && !isCsv) {
       throw new BadRequestException(
-        `Unsupported file: ${file.originalname} (${file.mimetype}). Expected a .json file.`,
+        `Unsupported file: ${file.originalname} (${file.mimetype}). Expected a .json, .xlsx or .csv file.`,
       );
     }
 
@@ -86,7 +102,7 @@ export class UploadController {
       throw new BadRequestException(`Invalid year: ${year}`);
     }
 
-    const importResult = await this.jcrImportService.importFromBuffer(file.buffer, jcrYear);
+    const importResult = await this.jcrImportService.importFromBuffer(file.buffer, jcrYear, file.originalname);
     const reapply = await this.publicationDetailsService.reapplyMetrics();
     return { ...importResult, reapply };
   }

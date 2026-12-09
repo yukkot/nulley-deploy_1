@@ -12,11 +12,11 @@ export default function UploadJcrForm() {
   function handleFileChange(e) {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
-    const isJson =
-      selectedFile.type === 'application/json' ||
-      /\.json$/i.test(selectedFile.name);
-    if (!isJson) {
-      setError('Select a JSON file (.json)');
+    // El JSON reducido de siempre o el export completo del JCR (.xlsx / .csv),
+    // que trae además los índices WoS y las categorías.
+    const isAccepted = /\.(json|xlsx|csv)$/i.test(selectedFile.name);
+    if (!isAccepted) {
+      setError('Select the JCR file (.xlsx, .csv or .json)');
       setFile(null);
       return;
     }
@@ -78,11 +78,11 @@ export default function UploadJcrForm() {
       </div>
 
       <div className="field-group">
-        <label className="field-label" htmlFor="jcr-file">Select the JSON file from the JCR</label>
+        <label className="field-label" htmlFor="jcr-file">Select the JCR file (.xlsx, .csv or .json)</label>
         <input
           id="jcr-file"
           type="file"
-          accept=".json,application/json"
+          accept=".xlsx,.csv,.json"
           onChange={handleFileChange}
           disabled={loading}
           style={{ fontSize: '0.9rem' }}
@@ -104,6 +104,7 @@ export default function UploadJcrForm() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
             <Metric label="Journals in file" value={result.totalInFile} />
             <Metric label="Saved (with ISSN)" value={result.saved} color="#16a34a" />
+            <Metric label="With WoS index" value={result.withEditions} />
             <Metric label="Discarded (no ISSN)" value={result.withoutIssn} color="#92400e" />
             <Metric label="Publications updated" value={result.reapply?.updated ?? 0} color="#16a34a" />
           </div>

@@ -41,6 +41,16 @@ export class PublicationDetail {
   @Column({ type: 'int', nullable: true })
   jcrYear: number | null;
 
+  // Índices WoS de la revista según el JCR, "SCIE;SSCI" (ver
+  // jcr-resolver/wos-edition.util.ts). Igual que quartile/jif, se copian
+  // del JCR por ISSN y se recalculan al subir un JCR nuevo.
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  jcrEditions: string | null;
+
+  // Categorías JCR de la revista, separadas por "; ".
+  @Column({ type: 'text', nullable: true })
+  jcrCategories: string | null;
+
   @Column({ type: 'varchar', length: 200, nullable: true })
   mainCategory: string | null;
 

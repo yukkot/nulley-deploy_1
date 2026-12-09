@@ -10,6 +10,10 @@ export interface JcrEntry {
   quartile: string | null;
   rank: number | null;
   jcrYear: number;
+  /** "SCIE;SSCI" (ver wos-edition.util.ts) o null. */
+  editions: string | null;
+  /** Categorías separadas por "; " o null. */
+  categories: string | null;
 }
 
 /**
@@ -35,15 +39,24 @@ export class JcrResolverService implements OnModuleInit {
   async reload(): Promise<void> {
     this.issnIndex.clear();
     const rows = await this.journalImpactRepository.find();
-    for (const row of rows) {
-      this.issnIndex.set(row.issn, {
+    const entries = rows.map((row) => ({
+      eissn: row.eissn,
+      entry: {
         issn: row.issn,
         journalName: row.journalName,
         jif: row.jif,
         quartile: row.quartile,
         rank: row.rank,
         jcrYear: row.jcrYear,
-      });
+        editions: row.editions ?? null,
+        categories: row.categories ?? null,
+      } as JcrEntry,
+    }));
+    for (const { entry } of entries) this.issnIndex.set(entry.issn, entry);
+    // Muchas publicaciones solo traen el eISSN. Se indexa también, sin
+    // pisar nunca un ISSN impreso que ya esté en el índice.
+    for (const { eissn, entry } of entries) {
+      if (eissn && !this.issnIndex.has(eissn)) this.issnIndex.set(eissn, entry);
     }
     this.isReady = true;
     this.logger.log(`JCR Resolver ready — ${this.issnIndex.size} ISSN entries indexed`);

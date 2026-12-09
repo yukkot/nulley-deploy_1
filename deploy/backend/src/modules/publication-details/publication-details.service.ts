@@ -41,6 +41,8 @@ export class PublicationDetailsService {
     quartile: string | null;
     jif: string | null;
     jcrYear: number | null;
+    jcrEditions: string | null;
+    jcrCategories: string | null;
     sjrQuartile: string | null;
   } {
     // Los dos cuartiles se resuelven por separado y son independientes: el
@@ -56,10 +58,12 @@ export class PublicationDetailsService {
         quartile: jcr.quartile,
         jif: jcr.jif,
         jcrYear: jcr.jcrYear,
+        jcrEditions: jcr.editions,
+        jcrCategories: jcr.categories,
         sjrQuartile,
       };
     }
-    return { quartile: null, jif: null, jcrYear: null, sjrQuartile };
+    return { quartile: null, jif: null, jcrYear: null, jcrEditions: null, jcrCategories: null, sjrQuartile };
   }
 
   /**
@@ -111,6 +115,8 @@ export class PublicationDetailsService {
         quartile: metrics.quartile,
         jif: metrics.jif,
         jcrYear: metrics.jcrYear,
+        jcrEditions: metrics.jcrEditions,
+        jcrCategories: metrics.jcrCategories,
         sjrQuartile: metrics.sjrQuartile,
         sources: [newSource],
         url: this.buildUrl(input),
@@ -173,11 +179,15 @@ export class PublicationDetailsService {
           pub.quartile !== m.quartile ||
           pub.jif !== m.jif ||
           pub.jcrYear !== m.jcrYear ||
+          pub.jcrEditions !== m.jcrEditions ||
+          pub.jcrCategories !== m.jcrCategories ||
           pub.sjrQuartile !== m.sjrQuartile
         ) {
           pub.quartile = m.quartile;
           pub.jif = m.jif;
           pub.jcrYear = m.jcrYear;
+          pub.jcrEditions = m.jcrEditions;
+          pub.jcrCategories = m.jcrCategories;
           pub.sjrQuartile = m.sjrQuartile;
           changed.push(pub);
           updated += 1;
