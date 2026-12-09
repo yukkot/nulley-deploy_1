@@ -14,12 +14,20 @@ const LABELS = {
   Q2: 'Q2',
   Q3: 'Q3',
   Q4: 'Q4',
-  conference: 'Congresos',
-  none: 'Sin cuartil',
+  conference: 'Conference',
+  none: 'No quartile',
 };
 
-export default function QuartileDonut({ counts, emptyMessage = 'Sin datos de cuartiles.' }) {
-  const entries = ['Q1', 'Q2', 'Q3', 'Q4', 'conference', 'none']
+// `hide`: segmentos que no se dibujan (por ejemplo ['conference', 'none']
+// en la torta de WOS). Sus papers no suman al total del centro y se
+// informan aparte bajo la leyenda.
+export default function QuartileDonut({ counts, emptyMessage = 'Sin datos de cuartiles.', hide = [] }) {
+  const keys = ['Q1', 'Q2', 'Q3', 'Q4', 'conference', 'none'];
+  const hiddenCount = keys
+    .filter((k) => hide.includes(k))
+    .reduce((s, k) => s + (counts[k] || 0), 0);
+  const entries = keys
+    .filter((k) => !hide.includes(k))
     .map((k) => ({ key: k, value: counts[k] || 0 }))
     .filter((e) => e.value > 0);
 
@@ -83,6 +91,11 @@ export default function QuartileDonut({ counts, emptyMessage = 'Sin datos de cua
             <span style={{ color: 'var(--muted)' }}>{s.value} · {s.pct}%</span>
           </div>
         ))}
+        {hiddenCount > 0 && (
+          <span style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>
+            {hiddenCount} conference / no-quartile {hiddenCount === 1 ? 'paper' : 'papers'} not shown
+          </span>
+        )}
       </div>
     </div>
   );

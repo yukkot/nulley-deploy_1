@@ -361,8 +361,20 @@ export function exportToExcel(
     ? platformRows
     : academics.map((a) => buildPlatformRowFromProfiles(a) || { fullName: a.fullName || '', wosId: '', scopusId: '' });
   XLSX.utils.book_append_sheet(wb, buildIdSheet(allPlatformRows), 'Researcher IDs');
+  XLSX.utils.book_append_sheet(wb, buildSourcesSheet(), 'Sources');
 
   XLSX.writeFile(wb, filename);
+}
+
+// Hoja de fuentes: los términos de uso del JCR (Clarivate) exigen citar la
+// fuente cuando se reproducen sus datos (JIF y cuartiles JCR).
+function buildSourcesSheet() {
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Data', 'Source'],
+    ['Journal Impact Factor (JIF), Quartile (JCR)', 'Journal Citation Reports™, Clarivate'],
+  ]);
+  ws['!cols'] = [{ wch: 45 }, { wch: 40 }];
+  return ws;
 }
 
 // Export individual de un académico — mantiene la misma lógica de siempre
@@ -383,6 +395,7 @@ export function exportAcademicsToExcel(academics, filename = 'nulley-academics.x
     ? platformRows
     : academics.map((a) => buildPlatformRowFromProfiles(a) || { fullName: a.fullName || '', wosId: '', scopusId: '' });
   XLSX.utils.book_append_sheet(wb, buildIdSheet(allPlatformRows), 'Researcher IDs');
+  XLSX.utils.book_append_sheet(wb, buildSourcesSheet(), 'Sources');
 
   XLSX.writeFile(wb, filename);
 }
