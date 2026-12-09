@@ -1,36 +1,7 @@
-import Link from 'next/link';
-import SyncPlatformsPanel from '@/components/sync-platforms-panel';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'Sync WOS/Scopus | Investigación-EIC',
-};
-
-export default function SyncPlatformsPage() {
-  return (
-    <section className="page-stack">
-      <section className="section-block">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Admin</p>
-            <h1>Synchronize WOS and Scopus</h1>
-          </div>
-          <Link className="nav-link" href="/admin/imports">
-            Watch History
-          </Link>
-        </div>
-
-        <div className="panel-card panel-card--wide">
-          <SyncPlatformsPanel />
-        </div>
-
-        <div className="panel-card panel-card--wide">
-          <h3>¿What does this button do?</h3>
-          <p>
-            Synchronize both databases in parallel, browsing researchers' profiles
-            and downloading their most recent publications from the APIs
-          </p>
-        </div>
-      </section>
-    </section>
-  );
+// Ruta antigua del admin. next.config.mjs ya la redirige a /admin/sync con un 307
+// antes de renderizar; esta página queda solo como respaldo.
+export default function Page() {
+  redirect('/admin/sync');
 }

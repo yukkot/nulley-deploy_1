@@ -9,15 +9,11 @@ import { isLoggedIn, clearToken, AUTH_EVENT } from '@/lib/auth';
 import { withBasePath } from '@/lib/base-path';
 
 const ADMIN_LINKS = [
-  { href: '/admin/manage-researchers', label: 'Manage Researchers', title: 'Add, edit IDs or delete researchers' },
-  { href: '/admin/edit-researcher-area', label: 'Edit Researcher Area', title: "Edit a researcher's school/area" },
-  { href: '/admin/upload-excel', label: 'Upload Excel', title: 'Upload Excel file' },
-  { href: '/admin/upload-jcr', label: 'Upload JCR / SJR', title: 'Upload JCR and Scimago CSV' },
-  { href: '/admin/sync-platforms', label: 'Sync WOS/Scopus', title: 'Sincronizar WOS y Scopus' },
-  { href: '/admin/enrich-author-position', label: 'Enrich Author Position', title: 'Resolve Unknown first authors with Crossref and OpenAlex' },
-  { href: '/admin/add-publication', label: 'Add Publication', title: 'Agregar publicación manualmente' },
-  { href: '/admin/manage-publications', label: 'Manage Publications', title: 'Editar o eliminar publicaciones manuales' },
-  { href: '/admin/imports', label: 'Imports', title: 'View import history' },
+  { href: '/admin', label: 'Overview', title: 'What is loaded and what needs attention' },
+  { href: '/admin/researchers', label: 'Researchers', title: 'Add researchers, edit their IDs, school and area' },
+  { href: '/admin/data', label: 'Data uploads', title: 'Researchers Excel, JCR, Scimago and upload history' },
+  { href: '/admin/sync', label: 'Sync and enrichment', title: 'Sync Web of Science and Scopus, resolve first authors' },
+  { href: '/admin/publications', label: 'Manual publications', title: 'Add, edit or delete manual publications' },
 ];
 
 export default function TopNav() {

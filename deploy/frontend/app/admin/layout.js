@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import AdminGuard from '@/components/admin-guard';
+import './admin.css';
 
 export default function AdminLayout({ children }) {
   const pathname = usePathname();

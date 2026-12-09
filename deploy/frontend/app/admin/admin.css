@@ -1,0 +1,411 @@
+/* Admin unificado: cabecera de cada sección, barra de pestañas y panel de inicio.
+   Usa los mismos tokens de globals.css (colores, radios y tipografías). */
+
+.admin-shell {
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  display: grid;
+  gap: 22px;
+}
+
+/* ── Cabecera ─────────────────────────────────────────────── */
+
+.admin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.admin-head__title {
+  margin: 0;
+  font-family: var(--font-display), "Trebuchet MS", sans-serif;
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--text-strong);
+}
+
+.admin-head__lede {
+  margin: 10px 0 0;
+  max-width: 60ch;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.admin-head__back {
+  flex: 0 0 auto;
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+/* ── Pestañas ─────────────────────────────────────────────── */
+
+.admin-tabs {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  padding: 5px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  overflow-x: auto;
+  scrollbar-width: none;
+  justify-self: start;
+}
+
+.admin-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-tabs__indicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--surface-panel);
+  box-shadow: inset 0 0 0 1px rgba(232, 134, 46, 0.55), 0 6px 18px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  transition:
+    transform 240ms var(--ease-out-strong),
+    width 240ms var(--ease-out-strong);
+}
+
+.admin-tabs__indicator[data-ready='false'] {
+  transition: none;
+}
+
+.admin-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.93rem;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 160ms ease, transform 140ms var(--ease-out-strong);
+}
+
+.admin-tab[aria-current='page'] {
+  color: var(--accent);
+}
+
+.admin-tab:active {
+  transform: scale(0.97);
+}
+
+.admin-tab:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-tab:not([aria-current='page']):hover {
+    color: var(--text);
+  }
+}
+
+/* Selector chico dentro de una pestaña (por ejemplo Form / BibTeX). */
+.admin-segment {
+  display: inline-flex;
+  justify-self: start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.admin-segment__option {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, transform 140ms var(--ease-out-strong);
+}
+
+.admin-segment__option[aria-selected='true'] {
+  background: var(--surface-panel);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(232, 134, 46, 0.5);
+}
+
+.admin-segment__option:active {
+  transform: scale(0.97);
+}
+
+.admin-segment__option:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+/* ── Contenido de cada pestaña ────────────────────────────── */
+
+.admin-hub__body {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-panel {
+  animation: admin-panel-in 200ms var(--ease-out-strong);
+}
+
+@keyframes admin-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.admin-subhead {
+  margin: 12px 0 0;
+  font-family: var(--font-display), "Trebuchet MS", sans-serif;
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+
+.admin-note {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(232, 134, 46, 0.35);
+  background: rgba(232, 134, 46, 0.08);
+  color: var(--text);
+  line-height: 1.55;
+  font-size: 0.93rem;
+}
+
+/* ── Panel de inicio ──────────────────────────────────────── */
+
+.admin-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.admin-overview__panel {
+  padding: 22px 24px;
+}
+
+.admin-overview__panel h2 {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+}
+
+.admin-overview__panel > p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.status-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.status-row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: start;
+  padding: 15px 0;
+  border-top: 1px solid var(--border);
+}
+
+.status-row:first-child {
+  border-top: none;
+  padding-top: 6px;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.55;
+}
+
+.status-row[data-tone='ok'] .status-dot {
+  background: var(--accent-2);
+  opacity: 1;
+}
+
+.status-row[data-tone='attention'] .status-dot {
+  background: var(--accent);
+  opacity: 1;
+  box-shadow: 0 0 0 4px rgba(232, 134, 46, 0.2);
+}
+
+.status-row__title {
+  margin: 0;
+  font-weight: 650;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.status-row__detail {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.status-row__action {
+  align-self: center;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--accent);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 160ms ease, transform 140ms var(--ease-out-strong);
+}
+
+.status-row__action:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .status-row__action:hover {
+    background: var(--nav-hover);
+  }
+}
+
+.coverage {
+  margin-top: 9px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.coverage__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-3), var(--accent-2));
+  transform-origin: left center;
+  animation: coverage-in 600ms var(--ease-out-strong);
+}
+
+@keyframes coverage-in {
+  from {
+    transform: scaleX(0.02);
+  }
+}
+
+.status-skeleton {
+  height: 14px;
+  margin: 18px 0;
+  border-radius: 999px;
+  background: var(--surface-soft);
+}
+
+.section-links {
+  display: grid;
+  gap: 10px;
+}
+
+.section-link {
+  display: block;
+  padding: 15px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 160ms ease, transform 140ms var(--ease-out-strong);
+}
+
+.section-link:active {
+  transform: scale(0.98);
+}
+
+.section-link:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .section-link:hover {
+    border-color: rgba(232, 134, 46, 0.55);
+  }
+}
+
+.section-link strong {
+  display: block;
+  font-family: var(--font-display), "Trebuchet MS", sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.section-link span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* ── Responsive y movimiento reducido ─────────────────────── */
+
+@media (max-width: 960px) {
+  .admin-overview {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-tabs {
+    justify-self: stretch;
+  }
+
+  .admin-overview__panel {
+    padding: 18px;
+  }
+
+  .status-row {
+    grid-template-columns: 12px minmax(0, 1fr);
+  }
+
+  .status-row__action {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-tabs__indicator,
+  .admin-tab,
+  .admin-segment__option,
+  .section-link,
+  .status-row__action {
+    transition: none;
+  }
+
+  .admin-panel,
+  .coverage__fill {
+    animation: none;
+  }
+}

@@ -49,7 +49,7 @@ export default function AdminLoginPage() {
       const ok = await login(username, password, captchaToken);
       if (ok) {
         const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
-        window.location.href = `${BASE_PATH}/admin/upload-jcr`;
+        window.location.href = `${BASE_PATH}/admin`;
       } else {
         setError('Invalid username or password.');
       }

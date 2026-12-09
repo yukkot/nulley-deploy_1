@@ -1,10 +1,8 @@
-import Link from 'next/link';
-import { fetchImportDetail } from '@/lib/imports-server';
-import { notFound } from 'next/navigation';
+'use client';
 
-export const metadata = {
-  title: 'Import Detail | Investigación-EIC',
-};
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { fetchAPIStrict } from '@/lib/fetch-api';
 
 function formatDate(value) {
   if (!value) return 'N/A';
@@ -12,12 +10,42 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('es-ES');
 }
 
-export default async function ImportDetailPage({ params }) {
-  // Consulta del detalle usando el ID dinámico de la ruta.
-  const importData = await fetchImportDetail(params.id);
+const BACK_HREF = '/admin/data?tab=history';
 
-  if (!importData) {
-    notFound();
+export default function ImportDetailPage({ params }) {
+  // Igual que el historial: /imports/:id pide login, así que se consulta
+  // desde el navegador con el token (desde el servidor siempre daba 404).
+  const [importData, setImportData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetchAPIStrict(`/imports/${encodeURIComponent(params.id)}`)
+      .then((data) => alive && setImportData(data))
+      .catch((err) => alive && setError(err.message));
+    return () => {
+      alive = false;
+    };
+  }, [params.id]);
+
+  if (error || !importData) {
+    return (
+      <section className="page-stack">
+        <section className="section-block">
+          <div className="section-heading">
+            <div>
+              <h1>Import detail</h1>
+            </div>
+            <Link className="nav-link" href={BACK_HREF}>
+              Back to upload history
+            </Link>
+          </div>
+          <p style={{ color: 'var(--muted)' }}>
+            {error ? `Couldn't load this upload: ${error}` : 'Loading...'}
+          </p>
+        </section>
+      </section>
+    );
   }
 
   return (
@@ -29,8 +57,8 @@ export default async function ImportDetailPage({ params }) {
             <h1>Import Detail</h1>
             <p>{importData.originalFileName || importData.sheetName}</p>
           </div>
-          <Link className="nav-link" href="/admin/imports">
-            Volver al historial
+          <Link className="nav-link" href={BACK_HREF}>
+            Back to upload history
           </Link>
         </div>
 

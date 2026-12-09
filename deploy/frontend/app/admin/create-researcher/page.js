@@ -1,23 +1,7 @@
-import CreateResearcherForm from '@/components/create-researcher-form';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'Crear Investigador | Admin',
-};
-
-export default function CreateResearcherPage() {
-  return (
-    <section className="page-stack">
-      <section className="section-block">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Admin</p>
-            <h1>New Researcher</h1>
-            <p>Use the form to add new researchers</p>
-          </div>
-        </div>
-
-        <CreateResearcherForm />
-      </section>
-    </section>
-  );
+// Ruta antigua del admin. next.config.mjs ya la redirige a /admin/researchers con un 307
+// antes de renderizar; esta página queda solo como respaldo.
+export default function Page() {
+  redirect('/admin/researchers');
 }

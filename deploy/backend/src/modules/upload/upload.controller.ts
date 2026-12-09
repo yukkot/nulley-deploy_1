@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Controller,
+  Get,
   Post,
   Query,
   UploadedFile,
@@ -51,6 +52,28 @@ export class UploadController {
     private readonly publicationDetailsService: PublicationDetailsService,
     private readonly sjrResolverService: SjrResolverService,
   ) {}
+
+  /**
+   * GET /upload/status — PROTEGIDO. Qué hay cargado hoy: ediciones del JCR en
+   * la base, si el CSV de Scimago está en memoria (se pierde al reiniciar el
+   * backend) y cuántas publicaciones tienen cuartil e índice WoS.
+   */
+  @Get('status')
+  @UseGuards(JwtAuthGuard)
+  async status() {
+    const [jcr, publications] = await Promise.all([
+      this.jcrImportService.status(),
+      this.publicationDetailsService.metricsCoverage(),
+    ]);
+    return {
+      jcr,
+      sjr: {
+        loaded: this.sjrResolverService.ready,
+        journals: this.sjrResolverService.indexedCount,
+      },
+      publications,
+    };
+  }
 
   /** POST /upload/excel — PROTEGIDO. multipart/form-data con campo "file". */
   @Post('excel')

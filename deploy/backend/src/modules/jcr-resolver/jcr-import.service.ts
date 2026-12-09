@@ -376,6 +376,26 @@ export class JcrImportService {
     return q && ['Q1', 'Q2', 'Q3', 'Q4'].includes(q) ? q : null;
   }
 
+  /**
+   * Resumen de lo cargado en journal_impact, por edición del JCR. Lo usa el
+   * panel de inicio del admin para avisar si falta subir el archivo del año.
+   */
+  async status(): Promise<Array<{ year: number; journals: number; withIndex: number }>> {
+    const rows = await this.journalImpactRepository
+      .createQueryBuilder('j')
+      .select('j.jcrYear', 'year')
+      .addSelect('COUNT(*)', 'journals')
+      .addSelect('COUNT(j.editions)', 'withIndex')
+      .groupBy('j.jcrYear')
+      .orderBy('j.jcrYear', 'DESC')
+      .getRawMany();
+    return rows.map((r) => ({
+      year: Number(r.year),
+      journals: Number(r.journals),
+      withIndex: Number(r.withIndex),
+    }));
+  }
+
   /** Un ISSN normalizado tiene 8 caracteres: 7 dígitos y un dígito o X. */
   private isIssn(value: string): boolean {
     return /^\d{7}[\dX]$/.test(value);
