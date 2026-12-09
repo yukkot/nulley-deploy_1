@@ -8,7 +8,7 @@ import ImportsExportButton from '@/components/imports-export-button';
 function formatDate(value) {
   if (!value) return 'N/A';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('es-ES');
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('en-GB');
 }
 
 export default function ImportsHistorySection() {

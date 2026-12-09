@@ -199,9 +199,8 @@ function buildPlatformSummarySheet(years, rows, platform) {
 
   function cellValue(count, specialCount) {
     if (!specialCount) return count;
-    const v = specialCount === 1 ? 'es' : 'son';
-    const p = specialCount === 1 ? 'ón' : 'ones';
-    return `${count} (${specialCount} publicaci${p} ${v} ${specialLbl})`;
+    const verb = specialCount === 1 ? 'is' : 'are';
+    return `${count} (${specialCount} ${verb} ${specialLbl})`;
   }
 
   const dataRows = rows.map((r) => {

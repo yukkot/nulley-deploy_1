@@ -21,7 +21,7 @@ const LABELS = {
 // `hide`: segmentos que no se dibujan (por ejemplo ['conference', 'none']
 // en la torta de WOS). Sus papers no suman al total del centro y se
 // informan aparte bajo la leyenda.
-export default function QuartileDonut({ counts, emptyMessage = 'Sin datos de cuartiles.', hide = [] }) {
+export default function QuartileDonut({ counts, emptyMessage = 'No quartile data.', hide = [] }) {
   const keys = ['Q1', 'Q2', 'Q3', 'Q4', 'conference', 'none'];
   const hiddenCount = keys
     .filter((k) => hide.includes(k))

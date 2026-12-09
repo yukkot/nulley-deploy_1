@@ -121,8 +121,8 @@ function QuartileRow({ label, counts }) {
       <QuartileBadge label="Q2" count={c.Q2} />
       <QuartileBadge label="Q3" count={c.Q3} />
       <QuartileBadge label="Q4" count={c.Q4} />
-      {c.conference > 0 && <QuartileBadge label="Congresos" count={c.conference} />}
-      {c.none > 0 && <QuartileBadge label="S/C" count={c.none} />}
+      {c.conference > 0 && <QuartileBadge label="Conference" count={c.conference} />}
+      {c.none > 0 && <QuartileBadge label="No quartile" count={c.none} />}
     </div>
   );
 }

@@ -36,7 +36,7 @@ export function useImports() {
       setError(null);
     } else {
       console.warn('⚠️ No hay importaciones disponibles');
-      setError('No se pudieron cargar las importaciones');
+      setError('Could not load the upload history');
       setImports([]);
     }
 

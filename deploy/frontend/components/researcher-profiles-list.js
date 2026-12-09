@@ -32,12 +32,12 @@ export default function ResearcherProfilesList() {
                 <span>{profile.researcher?.firstName} {profile.researcher?.lastName}</span>
               </div>
               <div className="link-item" style={{ pointerEvents: 'none' }}>
-                <span>Publicaciones</span>
+                <span>Publications</span>
                 <span>{profile.publications?.length ?? 0}</span>
               </div>
               <div className="link-item" style={{ pointerEvents: 'none' }}>
                 <span>Creado</span>
-                <span>{new Date(profile.createdAt).toLocaleDateString('es-ES')}</span>
+                <span>{new Date(profile.createdAt).toLocaleDateString('en-GB')}</span>
               </div>
             </div>
           </article>

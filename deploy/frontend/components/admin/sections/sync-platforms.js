@@ -8,7 +8,7 @@ export default function SyncPlatformsSection() {
       </div>
 
       <div className="panel-card panel-card--wide">
-        <h3>¿What does this button do?</h3>
+        <h3>What does this button do?</h3>
         <p>
           Synchronize both databases in parallel, browsing researchers' profiles
           and downloading their most recent publications from the APIs

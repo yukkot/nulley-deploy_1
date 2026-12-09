@@ -58,7 +58,7 @@ export default function ResearcherPlatformsChart({ researcher, researcherName })
       type="line"
       labels={sortedYears.map(String)}
       datasets={datasets}
-      title={`Publicaciones por plataforma: ${researcherName}`}
+      title={`Publications by platform: ${researcherName}`}
       options={{
         responsive: true,
         plugins: {

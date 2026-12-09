@@ -161,10 +161,10 @@ export class JcrImportService {
     try {
       parsed = JSON.parse(buffer.toString('utf-8').replace(/^﻿/, ''));
     } catch {
-      throw new BadRequestException('El archivo no es un JSON válido');
+      throw new BadRequestException('The file is not valid JSON');
     }
     if (!Array.isArray(parsed)) {
-      throw new BadRequestException('El JSON debe ser un arreglo de revistas');
+      throw new BadRequestException('The JSON must be an array of journals');
     }
     return parsed as Record<string, unknown>[];
   }
@@ -184,7 +184,7 @@ export class JcrImportService {
         skip_empty_lines: true,
       });
     } catch (err) {
-      throw new BadRequestException(`No se pudo leer el CSV: ${(err as Error).message}`);
+      throw new BadRequestException(`Could not read the CSV: ${(err as Error).message}`);
     }
     const table = this.newTable();
     for (const cells of matrix) table.push(cells);
@@ -219,9 +219,9 @@ export class JcrImportService {
         break;
       }
     } catch {
-      throw new BadRequestException('El archivo no es un Excel (.xlsx) válido');
+      throw new BadRequestException('The file is not a valid Excel (.xlsx) file');
     }
-    if (sheets === 0) throw new BadRequestException('El Excel no tiene hojas');
+    if (sheets === 0) throw new BadRequestException('The Excel file has no sheets');
     return table.result();
   }
 
@@ -262,7 +262,7 @@ export class JcrImportService {
       },
       result: () => {
         if (columns === null) {
-          throw new BadRequestException('No se encontró la fila de encabezados (se espera una columna "Journal name" o "ISSN")');
+          throw new BadRequestException('Header row not found (expected a "Journal name" or "ISSN" column)');
         }
         return out;
       },

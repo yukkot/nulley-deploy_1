@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import FilePicker from '@/components/admin/file-picker';
 
 export default function UploadSjrForm() {
   const [file, setFile] = useState(null);
@@ -8,9 +9,7 @@ export default function UploadSjrForm() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
-  function handleFileChange(e) {
-    const selected = e.target.files?.[0];
-    if (!selected) return;
+  function handleFile(selected) {
     if (!/\.csv$/i.test(selected.name)) {
       setError('Select a CSV file (.csv)');
       setFile(null);
@@ -47,8 +46,6 @@ export default function UploadSjrForm() {
       const data = await response.json();
       setResult(data);
       setFile(null);
-      const input = document.querySelector('#sjr-file');
-      if (input) input.value = '';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
@@ -59,16 +56,15 @@ export default function UploadSjrForm() {
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <div className="field-group">
-        <label className="field-label" htmlFor="sjr-file">Select the Scimago CSV file</label>
-        <input
+        <span className="field-label">Scimago CSV file</span>
+        <FilePicker
           id="sjr-file"
-          type="file"
           accept=".csv,text/csv"
-          onChange={handleFileChange}
           disabled={loading}
-          style={{ fontSize: '0.9rem' }}
+          file={file}
+          onSelect={handleFile}
+          hint=".csv, as downloaded from Scimago"
         />
-        {file && <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--muted)' }}>{file.name}</p>}
       </div>
 
       {error && (
@@ -81,7 +77,7 @@ export default function UploadSjrForm() {
         <div style={{ padding: '0.75rem 1rem', background: 'rgba(22,163,74,0.08)', border: '1px solid rgba(22,163,74,0.3)', borderRadius: '8px', fontSize: '0.9rem' }}>
           <p style={{ margin: '0 0 0.4rem', fontWeight: 600, color: '#16a34a' }}>Scimago CSV uploaded successfully.</p>
           <p style={{ margin: 0, color: 'var(--text)' }}>
-            {result.indexed} journals indexed · {result.reapply?.updated ?? 0} publications updated.
+            {result.indexed} journals indexed, {result.reapply?.updated ?? 0} publications updated.
           </p>
         </div>
       )}

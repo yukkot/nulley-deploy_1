@@ -21,7 +21,7 @@ export function usePlatforms() {
         setError(null);
       } else {
         console.warn('⚠️ No hay plataformas disponibles');
-        setError('No se pudieron cargar las plataformas');
+        setError('Could not load the platforms');
         setPlatforms([]);
       }
       

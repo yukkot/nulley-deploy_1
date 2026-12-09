@@ -7,7 +7,7 @@ import { fetchAPIStrict } from '@/lib/fetch-api';
 function formatDate(value) {
   if (!value) return 'N/A';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('es-ES');
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('en-GB');
 }
 
 const BACK_HREF = '/admin/data?tab=history';

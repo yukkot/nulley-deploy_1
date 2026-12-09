@@ -25,7 +25,7 @@ export default function CreateResearcherForm() {
   const handleCreateResearcher = async (e) => {
     e.preventDefault();
     if (!firstName.trim() || !lastName.trim()) {
-      alert('Ingresa nombre y apellido');
+      alert('Enter a first and last name');
       return;
     }
 
@@ -43,7 +43,7 @@ export default function CreateResearcherForm() {
   const handleCreateProfile = async (e) => {
     e.preventDefault();
     if (!platformId || !externalId.trim()) {
-      alert('Selecciona plataforma e ingresa ID externo');
+      alert('Select a platform and enter its ID');
       return;
     }
 
@@ -52,7 +52,7 @@ export default function CreateResearcherForm() {
       setNewProfile(profile);
       setPlatformId('');
       setExternalId('');
-      alert('Investigador y perfil creados exitosamente');
+      alert('Researcher and profile created');
       setNewResearcher(null);
       setStep('create');
     } catch (err) {
@@ -62,7 +62,7 @@ export default function CreateResearcherForm() {
 
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto', padding: '2rem' }}>
-      <h2>Add searcher</h2>
+      <h2>Add researcher</h2>
 
       {/* Paso 1: Crear Investigador */}
       {step === 'create' && (
@@ -125,7 +125,7 @@ export default function CreateResearcherForm() {
                 fontSize: '1rem',
               }}
             >
-              {creatingResearcher ? 'Creando...' : 'Crear Investigador'}
+              {creatingResearcher ? 'Creating...' : 'Create researcher'}
             </button>
           </fieldset>
         </form>
@@ -134,7 +134,7 @@ export default function CreateResearcherForm() {
       {/* Paso 2: Crear Perfil (opcional) */}
       {step === 'profile' && newResearcher && (
         <form onSubmit={handleCreateProfile} style={{ marginBottom: '2rem' }}>
-          <h3>Crear Perfil para {newResearcher.firstName} {newResearcher.lastName}</h3>
+          <h3>Create profile for {newResearcher.firstName} {newResearcher.lastName}</h3>
 
           <fieldset disabled={creatingProfile || platformsLoading} style={{ border: 'none', padding: 0 }}>
             <div style={{ marginBottom: '1rem' }}>
@@ -184,7 +184,7 @@ export default function CreateResearcherForm() {
                   fontSize: '1rem',
                 }}
               >
-                {creatingProfile ? 'Creando...' : 'Crear Perfil'}
+                {creatingProfile ? 'Creating...' : 'Create profile'}
               </button>
 
               <button
