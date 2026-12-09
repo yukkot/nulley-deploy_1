@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect } from 'react';
 import QuartilePills, { QUARTILE_COLORS } from '@/components/quartile-pills';
+import WosIndexPills from '@/components/wos-index-pills';
 import ContentCard from '@/components/content-card';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30];
@@ -484,6 +485,7 @@ function PublicationListRow({ item }) {
       </div>
 
       <QuartilePills quartile={item.quartile} sjrQuartile={item.sjrQuartile} size="sm" />
+      <WosIndexPills wosEditions={item.wosEditions} wosCategories={item.wosCategories} size="sm" />
       {item.jif && (
         <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', backgroundColor: 'var(--surface-panel)', color: 'var(--text)', border: '1px solid var(--border)' }}>JIF {item.jif}</span>
       )}

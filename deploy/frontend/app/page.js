@@ -1,6 +1,7 @@
 import PublicationsPage from '@/components/publications-page';
 import { fetchAPI } from '@/lib/fetch-api';
 import { siteData } from '@/lib/site-data';
+import { wosIndexProps } from '@/components/wos-index-pills';
 
 export const metadata = { title: 'Publications | Investigación-EIC' };
 
@@ -76,6 +77,7 @@ function mapPublicationToCard(pub, index) {
     quartile: pub.quartile || null,
     sjrQuartile: pub.sjrQuartile || null,
     jif: pub.jif || null,
+    ...wosIndexProps(pub),
   };
 }
 
