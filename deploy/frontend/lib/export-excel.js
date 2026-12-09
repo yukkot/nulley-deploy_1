@@ -48,17 +48,29 @@ function firstAuthorFrom(authorships) {
   return null;
 }
 
+// Las columnas "WoS Index" y "Category (JCR)" van justo después de JIF.
 const PUB_COL_WIDTHS = [
   { wch: 22 }, { wch: 34 }, { wch: 55 }, { wch: 32 },
   { wch: 8 },  { wch: 16 }, { wch: 14 }, { wch: 14 },
-  { wch: 8 },  { wch: 10 }, { wch: 6 },  { wch: 8 },
+  { wch: 8 },  { wch: 12 }, { wch: 40 },
+  { wch: 10 }, { wch: 6 },  { wch: 8 },
   { wch: 8 },  { wch: 26 }, { wch: 12 },
 ];
 
 const PUB_COL_WIDTHS_PLATFORM = [
   { wch: 22 }, { wch: 34 }, { wch: 55 }, { wch: 32 },
   { wch: 8 },  { wch: 16 }, { wch: 14 }, { wch: 14 },
-  { wch: 8 },  { wch: 10 }, { wch: 8 },
+  { wch: 8 },  { wch: 12 }, { wch: 40 },
+  { wch: 10 }, { wch: 8 },
+  { wch: 26 }, { wch: 12 },
+];
+
+// Hoja de WOS: sin el cuartil SJR, con índice y categoría.
+const PUB_COL_WIDTHS_WOS = [
+  { wch: 22 }, { wch: 34 }, { wch: 55 }, { wch: 32 },
+  { wch: 8 },  { wch: 16 }, { wch: 14 },
+  { wch: 8 },  { wch: 12 }, { wch: 40 },
+  { wch: 10 }, { wch: 8 },
   { wch: 26 }, { wch: 12 },
 ];
 
@@ -73,6 +85,11 @@ const PUB_COL_WIDTHS_SINGLE_QUARTILE = [
 
 function omitColumn(rows, key) {
   return rows.map(({ [key]: _omit, ...rest }) => rest);
+}
+
+/** "SCIE;SSCI" → "SCIE, SSCI". */
+function formatEditions(editions) {
+  return (editions || '').split(';').filter(Boolean).join(', ');
 }
 
 // Summary rows — calcula cuartiles JCR/SJR por plataforma
@@ -151,6 +168,9 @@ function buildPubRowsFromAcademics(academics) {
         'Quartile (JCR)': p.quartile || '',
         'Quartile (SJR)': p.sjrQuartile || '',
         'JIF': p.jif || '',
+        // Índice y categoría WoS: solo para papers que están en WOS.
+        'WoS Index': platforms.includes('WOS') ? formatEditions(p.jcrEditions) : '',
+        'Category (JCR)': platforms.includes('WOS') ? (p.jcrCategories || '') : '',
         'Citations': p.citedByCount || 0,
         'WOS': platforms.includes('WOS') ? '✓' : '',
         'Scopus': platforms.includes('SCOPUS') ? '✓' : '',
@@ -286,6 +306,8 @@ export function exportToExcel(
       if (!existing['Quartile (JCR)'] && row['Quartile (JCR)']) existing['Quartile (JCR)'] = row['Quartile (JCR)'];
       if (!existing['Quartile (SJR)'] && row['Quartile (SJR)']) existing['Quartile (SJR)'] = row['Quartile (SJR)'];
       if (!existing['JIF'] && row['JIF']) existing['JIF'] = row['JIF'];
+      if (!existing['WoS Index'] && row['WoS Index']) existing['WoS Index'] = row['WoS Index'];
+      if (!existing['Category (JCR)'] && row['Category (JCR)']) existing['Category (JCR)'] = row['Category (JCR)'];
       if ((row['Citations'] || 0) > (existing['Citations'] || 0)) existing['Citations'] = row['Citations'];
     }
   }
@@ -306,6 +328,8 @@ export function exportToExcel(
           'Quartile (JCR)': r['Quartile (JCR)'],
           'Quartile (SJR)': r['Quartile (SJR)'],
           'JIF': r['JIF'],
+          'WoS Index': r['WoS Index'] || '',
+          'Category (JCR)': r['Category (JCR)'] || '',
           'Citations': r['Citations'],
           'WOS': r._wos ? '✓' : '',
           'Scopus': r._scopus ? '✓' : '',
@@ -333,7 +357,7 @@ export function exportToExcel(
   // 4. WOS Publications
   if (wosRows.length > 0) {
     const ws = XLSX.utils.json_to_sheet(omitColumn(wosRows, 'Quartile (SJR)'));
-    ws['!cols'] = PUB_COL_WIDTHS_SINGLE_QUARTILE;
+    ws['!cols'] = PUB_COL_WIDTHS_WOS;
     XLSX.utils.book_append_sheet(wb, ws, 'WOS Publications');
   }
 
@@ -344,7 +368,9 @@ export function exportToExcel(
 
   // 6. Scopus Publications
   if (scopusRows.length > 0) {
-    const ws = XLSX.utils.json_to_sheet(omitColumn(scopusRows, 'Quartile (JCR)'));
+    const ws = XLSX.utils.json_to_sheet(
+      omitColumn(omitColumn(omitColumn(scopusRows, 'Quartile (JCR)'), 'WoS Index'), 'Category (JCR)'),
+    );
     ws['!cols'] = PUB_COL_WIDTHS_SINGLE_QUARTILE;
     XLSX.utils.book_append_sheet(wb, ws, 'Scopus Publications');
   }
