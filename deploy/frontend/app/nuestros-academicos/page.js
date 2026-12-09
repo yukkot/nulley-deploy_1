@@ -237,7 +237,7 @@ function buildPlatformPublicationRows(allPublications) {
         'WoS Index': platformCode === 'SCOPUS' ? '' : formatEditions(pub.jcrEditions),
         'Category (JCR)': platformCode === 'SCOPUS' ? '' : (pub.jcrCategories || ''),
         'Citations': pub.citedByCount || 0,
-        'Manual': pub.isManual ? '✓' : '',
+        'Manual': pub.isManual ? 'Yes' : 'No',
         'DOI': pub.doi || '',
         'First Author': firstAuthorLabel(isFirstAuthorFlag(a)),
       };

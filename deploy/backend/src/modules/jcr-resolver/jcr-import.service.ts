@@ -1,7 +1,8 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Workbook } from 'exceljs';
+import { stream as ExcelStream } from 'exceljs';
+import { Readable } from 'stream';
 import { parse } from 'csv-parse/sync';
 import { JournalImpact } from './entities/journal-impact.entity';
 import { JcrResolverService } from './jcr-resolver.service';
@@ -185,27 +186,43 @@ export class JcrImportService {
     } catch (err) {
       throw new BadRequestException(`No se pudo leer el CSV: ${(err as Error).message}`);
     }
-    return this.matrixToObjects(matrix);
+    const table = this.newTable();
+    for (const cells of matrix) table.push(cells);
+    return table.result();
   }
 
+  /**
+   * Lee el .xlsx fila por fila (streaming) en vez de cargar el libro entero:
+   * con el export completo del JCR (~20.000 revistas y decenas de columnas)
+   * la carga completa agotaba la memoria del backend ("JavaScript heap out of
+   * memory"). Solo se lee la primera hoja y solo se guardan las columnas que
+   * usa el importador.
+   */
   private async readXlsx(buffer: Buffer): Promise<Record<string, unknown>[]> {
-    const workbook = new Workbook();
+    const table = this.newTable();
+    const reader = new ExcelStream.xlsx.WorkbookReader(Readable.from(buffer), {
+      worksheets: 'emit',
+      sharedStrings: 'cache',
+      hyperlinks: 'ignore',
+      styles: 'ignore',
+      entries: 'ignore',
+    });
+    let sheets = 0;
     try {
-      const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
-      await workbook.xlsx.load(arrayBuffer as ArrayBuffer);
+      for await (const sheet of reader) {
+        sheets += 1;
+        for await (const row of sheet) {
+          // row.values empieza en el índice 1 (columna A) y puede tener huecos.
+          const values = (row.values as unknown[]) ?? [];
+          table.push(Array.from(values.slice(1), (v) => this.cellText(v)));
+        }
+        break;
+      }
     } catch {
       throw new BadRequestException('El archivo no es un Excel (.xlsx) válido');
     }
-    const sheet = workbook.worksheets[0];
-    if (!sheet) throw new BadRequestException('El Excel no tiene hojas');
-
-    const matrix: string[][] = [];
-    sheet.eachRow({ includeEmpty: false }, (row) => {
-      const values: string[] = [];
-      for (let c = 1; c <= row.cellCount; c++) values.push(this.cellText(row.getCell(c).value));
-      matrix.push(values);
-    });
-    return this.matrixToObjects(matrix);
+    if (sheets === 0) throw new BadRequestException('El Excel no tiene hojas');
+    return table.result();
   }
 
   /** Texto plano de una celda de exceljs (fórmulas, hipervínculos, texto enriquecido). */
@@ -221,21 +238,41 @@ export class JcrImportService {
   }
 
   /**
-   * Convierte filas a objetos usando como encabezado la primera fila que
-   * trae "Journal name" (o "ISSN"): los exports del JCR pueden traer líneas
-   * de título antes de la tabla y una nota de copyright al final.
+   * Arma objetos a partir de filas sueltas, a medida que llegan. El
+   * encabezado es la primera fila que trae "Journal name" (o "ISSN"): los
+   * exports del JCR pueden traer líneas de título antes de la tabla y una nota
+   * de copyright al final. De cada fila se guardan solo las columnas que el
+   * importador reconoce, para no retener en memoria las otras decenas.
    */
-  private matrixToObjects(matrix: string[][]): Record<string, unknown>[] {
-    const headerIdx = matrix.findIndex((r) =>
-      r.some((c) => ['journalname', 'issn', 'fulljournaltitle'].includes(this.headerKey(c))),
-    );
-    if (headerIdx < 0) {
-      throw new BadRequestException('No se encontró la fila de encabezados (se espera una columna "Journal name" o "ISSN")');
-    }
-    const headers = matrix[headerIdx].map((h) => String(h ?? '').trim());
-    return matrix.slice(headerIdx + 1).map((r) =>
-      Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])),
-    );
+  private newTable(): { push: (cells: string[]) => void; result: () => Record<string, unknown>[] } {
+    let columns: Array<{ index: number; header: string }> | null = null;
+    const out: Record<string, unknown>[] = [];
+    return {
+      push: (cells: string[]) => {
+        if (columns === null) {
+          if (cells.some((c) => ['journalname', 'issn', 'fulljournaltitle'].includes(this.headerKey(c)))) {
+            columns = cells
+              .map((h, index) => ({ index, header: String(h ?? '').trim() }))
+              .filter((c) => this.isKnownHeader(c.header));
+          }
+          return;
+        }
+        const cols = columns;
+        out.push(Object.fromEntries(cols.map((c) => [c.header, cells[c.index] ?? ''])));
+      },
+      result: () => {
+        if (columns === null) {
+          throw new BadRequestException('No se encontró la fila de encabezados (se espera una columna "Journal name" o "ISSN")');
+        }
+        return out;
+      },
+    };
+  }
+
+  /** ¿El encabezado corresponde a algún campo que importa el JCR? */
+  private isKnownHeader(raw: string): boolean {
+    const k = this.headerKey(raw);
+    return YEAR_JIF_HEADER.test(k) || Object.values(HEADER_ALIASES).some((aliases) => aliases.includes(k));
   }
 
   // ─── Normalización de cada fila ──────────────────────────────────────────

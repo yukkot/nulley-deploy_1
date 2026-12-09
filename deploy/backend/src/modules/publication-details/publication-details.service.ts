@@ -169,12 +169,21 @@ export class PublicationDetailsService {
     const all = await this.publicationRepository.find();
     let updated = 0;
 
+    // El CSV de Scimago vive solo en memoria: después de reiniciar el backend
+    // no está cargado hasta que se vuelve a subir. Sin esto, subir el JCR en
+    // ese momento dejaba en null el cuartil SJR de todas las publicaciones.
+    const keepSjr = !this.sjrResolver.ready;
+    if (keepSjr) {
+      this.logger.warn('Reapply metrics: CSV de Scimago no cargado; se conserva el cuartil SJR guardado');
+    }
+
     const BATCH = 500;
     for (let i = 0; i < all.length; i += BATCH) {
       const slice = all.slice(i, i + BATCH);
       const changed: PublicationDetail[] = [];
       for (const pub of slice) {
         const m = this.resolveMetrics(pub.issn);
+        if (keepSjr) m.sjrQuartile = pub.sjrQuartile;
         if (
           pub.quartile !== m.quartile ||
           pub.jif !== m.jif ||
