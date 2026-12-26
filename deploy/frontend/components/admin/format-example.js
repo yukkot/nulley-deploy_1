@@ -22,7 +22,7 @@ export default function FormatExample({ caption, columns, rows, titleRow, showLe
                 <th className="format-example__corner" aria-hidden="true" />
                 {columns.map((col, i) => (
                   <th key={i} scope="col" className="format-example__letter" data-read={col.read ? 'true' : 'false'}>
-                    {col.letter ?? String.fromCharCode(65 + i)}
+                    {col.letter ?? String.fromCodePoint(65 + i)}
                   </th>
                 ))}
               </tr>

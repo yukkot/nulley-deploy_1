@@ -18,7 +18,7 @@ function extractIdFromInput(raw, urlTemplate) {
   if (!value) return '';
   if (!urlTemplate) return value;
   try {
-    const escaped = urlTemplate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{id\\}', '(.+)');
+    const escaped = urlTemplate.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{id\\}', '(.+)');
     const match = value.match(new RegExp(`^${escaped}$`));
     if (match) return match[1].trim();
   } catch {}
@@ -210,27 +210,27 @@ export default function ResearchersSection() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div style={fld}>
-              <label style={lbl}>First name *</label>
-              <input className="field-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Juan" disabled={creating} />
+              <label htmlFor="new-first-name" style={lbl}>First name *</label>
+              <input id="new-first-name" className="field-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Juan" disabled={creating} />
             </div>
             <div style={fld}>
-              <label style={lbl}>Last name *</label>
-              <input className="field-input" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Pérez" disabled={creating} onKeyDown={(e) => e.key === 'Enter' && handleCreate(e)} />
+              <label htmlFor="new-last-name" style={lbl}>Last name *</label>
+              <input id="new-last-name" className="field-input" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Pérez" disabled={creating} onKeyDown={(e) => e.key === 'Enter' && handleCreate(e)} />
             </div>
           </div>
 
           <div style={fld}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <label style={{ ...lbl, margin: 0 }}>Platform profiles <span style={{ fontWeight: 400 }}>(optional)</span></label>
+              <span style={{ ...lbl, margin: 0 }}>Platform profiles <span style={{ fontWeight: 400 }}>(optional)</span></span>
               <button type="button" onClick={addNewProfile} style={{ fontSize: '0.8rem', padding: '0.25rem 0.6rem', borderRadius: '6px', border: '1px solid var(--border)', background: 'none', color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit' }}>+ Add</button>
             </div>
             {newProfiles.map((p, idx) => (
               <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 28px', gap: '0.4rem', marginBottom: '0.4rem', alignItems: 'center' }}>
-                <select className="field-input" value={p.platformId} onChange={(e) => updateNewProfile(idx, 'platformId', e.target.value)} disabled={creating}>
+                <select aria-label="Platform" className="field-input" value={p.platformId} onChange={(e) => updateNewProfile(idx, 'platformId', e.target.value)} disabled={creating}>
                   <option value="">— Platform —</option>
                   {platforms.map((pl) => <option key={pl.id} value={pl.id}>{pl.name}</option>)}
                 </select>
-                <input className="field-input" value={p.externalId}
+                <input aria-label="Platform ID" className="field-input" value={p.externalId}
                   onChange={(e) => updateNewProfile(idx, 'externalId', e.target.value)}
                   placeholder={platforms.find((pl) => pl.id === p.platformId)?.urlTemplate?.replace('{id}', 'ID') || 'ID only'}
                   style={{ fontFamily: 'monospace', fontSize: '0.82rem' }} disabled={creating} />
@@ -256,8 +256,8 @@ export default function ResearchersSection() {
           </p>
 
           <div style={fld}>
-            <label style={lbl}>Researcher</label>
-            <select style={sel} value={idsResearcherId} onChange={(e) => handleSelectIds(e.target.value)} disabled={loading}>
+            <label htmlFor="ids-researcher" style={lbl}>Researcher</label>
+            <select id="ids-researcher" style={sel} value={idsResearcherId} onChange={(e) => handleSelectIds(e.target.value)} disabled={loading}>
               <option value="">{loading ? 'Loading...' : '— Select a researcher —'}</option>
               {researchers.map((r) => <option key={r.id} value={r.id}>{r.firstName} {r.lastName}</option>)}
             </select>
@@ -294,15 +294,15 @@ export default function ResearchersSection() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                 <div style={fld}>
-                  <label style={lbl}>Platform</label>
-                  <select style={sel} value={addPlatformId} onChange={(e) => { setAddPlatformId(e.target.value); setAddExternalId(''); }}>
+                  <label htmlFor="ids-platform" style={lbl}>Platform</label>
+                  <select id="ids-platform" style={sel} value={addPlatformId} onChange={(e) => { setAddPlatformId(e.target.value); setAddExternalId(''); }}>
                     <option value="">— Platform —</option>
                     {platforms.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 </div>
                 <div style={fld}>
-                  <label style={lbl}>ID {addPlatform?.urlTemplate ? <span style={{ fontWeight: 400 }}>(or paste URL)</span> : ''}</label>
-                  <input className="field-input" value={addExternalId}
+                  <label htmlFor="ids-external-id" style={lbl}>ID {addPlatform?.urlTemplate ? <span style={{ fontWeight: 400 }}>(or paste URL)</span> : ''}</label>
+                  <input id="ids-external-id" className="field-input" value={addExternalId}
                     onChange={(e) => handleAddExternalIdChange(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleAddProfile()}
                     placeholder={idPlaceholder(addPlatform?.urlTemplate, addPlatform?.code)}
@@ -331,8 +331,8 @@ export default function ResearchersSection() {
         </div>
 
         <div style={fld}>
-          <label style={lbl}>Researcher</label>
-          <select style={sel} value={deleteId} onChange={(e) => { setDeleteId(e.target.value); setConfirmText(''); setDeleteMsg(null); }} disabled={loading}>
+          <label htmlFor="delete-researcher" style={lbl}>Researcher</label>
+          <select id="delete-researcher" style={sel} value={deleteId} onChange={(e) => { setDeleteId(e.target.value); setConfirmText(''); setDeleteMsg(null); }} disabled={loading}>
             <option value="">{loading ? 'Loading...' : '— Select a researcher —'}</option>
             {researchers.map((r) => <option key={r.id} value={r.id}>{r.firstName} {r.lastName}</option>)}
           </select>
@@ -347,8 +347,8 @@ export default function ResearchersSection() {
             </p>
 
             <div style={fld}>
-              <label style={lbl}>Type <strong>{selectedFullName}</strong> to confirm</label>
-              <input className="field-input" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder={selectedFullName} />
+              <label htmlFor="delete-confirm" style={lbl}>Type <strong>{selectedFullName}</strong> to confirm</label>
+              <input id="delete-confirm" className="field-input" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder={selectedFullName} />
             </div>
 
             {deleteMsg && <div style={msgBox(deleteMsg.type)}>{deleteMsg.text}</div>}

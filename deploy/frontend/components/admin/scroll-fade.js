@@ -24,8 +24,9 @@ export default function ScrollFade({ className, children }) {
     };
   }, []);
 
+  // El tabIndex es a propósito: sin foco, la tabla no se puede desplazar con el teclado en Safari.
   return (
-    <div ref={ref} className={className} data-more={more ? 'true' : undefined} tabIndex={more ? 0 : undefined}>
+    <div ref={ref} className={className} data-more={more ? 'true' : undefined} tabIndex={more ? 0 : undefined}>{/* NOSONAR */}
       {children}
     </div>
   );

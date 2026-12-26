@@ -19,7 +19,7 @@ export default function FilePicker({ id, accept, disabled, file, onSelect, hint 
   }
 
   return (
-    <label
+    <label // NOSONAR: arrastrar y soltar es un extra; con teclado se usa el <input> de adentro
       htmlFor={id}
       className="file-picker"
       data-dragging={dragging ? 'true' : undefined}

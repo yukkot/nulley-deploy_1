@@ -172,8 +172,9 @@ export class JcrImportService {
   private readCsv(buffer: Buffer): Record<string, unknown>[] {
     const content = buffer.toString('utf-8').replace(/^﻿/, '');
     const firstLine = content.split(/\r?\n/, 1)[0] ?? '';
-    const delimiter = [';', '\t', ','].reduce((best, d) =>
-      firstLine.split(d).length > firstLine.split(best).length ? d : best,
+    const delimiter = [';', '\t', ','].reduce(
+      (best, d) => (firstLine.split(d).length > firstLine.split(best).length ? d : best),
+      ';',
     );
     let matrix: string[][];
     try {
@@ -207,21 +208,27 @@ export class JcrImportService {
       styles: 'ignore',
       entries: 'ignore',
     });
-    let sheets = 0;
+    const sheets = reader[Symbol.asyncIterator]();
+    let hasSheet = false;
     try {
-      for await (const sheet of reader) {
-        sheets += 1;
-        for await (const row of sheet) {
-          // row.values empieza en el índice 1 (columna A) y puede tener huecos.
-          const values = (row.values as unknown[]) ?? [];
-          table.push(Array.from(values.slice(1), (v) => this.cellText(v)));
+      // Se pide solo la primera hoja y se cierra el lector, sin recorrer el resto.
+      const first = await sheets.next();
+      try {
+        if (!first.done) {
+          hasSheet = true;
+          for await (const row of first.value) {
+            // row.values empieza en el índice 1 (columna A) y puede tener huecos.
+            const values = (row.values as unknown[]) ?? [];
+            table.push(Array.from(values.slice(1), (v) => this.cellText(v)));
+          }
         }
-        break;
+      } finally {
+        await sheets.return(undefined);
       }
     } catch {
       throw new BadRequestException('The file is not a valid Excel (.xlsx) file');
     }
-    if (sheets === 0) throw new BadRequestException('The Excel file has no sheets');
+    if (!hasSheet) throw new BadRequestException('The Excel file has no sheets');
     return table.result();
   }
 
@@ -278,7 +285,7 @@ export class JcrImportService {
   // ─── Normalización de cada fila ──────────────────────────────────────────
 
   private headerKey(raw: unknown): string {
-    return String(raw ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return String(raw ?? '').toLowerCase().replaceAll(/[^a-z0-9]/g, '');
   }
 
   private pick(row: Record<string, unknown>, field: keyof JcrRow): unknown {
@@ -297,7 +304,7 @@ export class JcrImportService {
     // columna "Categories" del export dice solo "Multiple" cuando hay varias.
     const editions = sortEditions([
       ...(categoryQuartiles ?? []).map((c) => c.edition),
-      ...this.splitList(this.pick(row, 'editions'), /[,;|]/).map(normalizeEdition),
+      ...this.splitList(this.pick(row, 'editions'), /[,;|]/).map((e) => normalizeEdition(e)),
     ]);
     const categoriesFromJson = (categoryQuartiles ?? []).map((c) => c.category);
     const categories = this.unique(
@@ -345,7 +352,7 @@ export class JcrImportService {
   }
 
   private bestQuartile(cats: CategoryQuartile[] | null): string | null {
-    const qs = (cats ?? []).map((c) => c.quartile).filter((q): q is string => !!q).sort();
+    const qs = (cats ?? []).map((c) => c.quartile).filter((q): q is string => !!q).sort((a, b) => a.localeCompare(b));
     return qs[0] ?? null;
   }
 
@@ -367,7 +374,7 @@ export class JcrImportService {
   private toInt(raw: unknown): number | null {
     const s = this.text(raw);
     if (!s) return null;
-    const n = parseInt(s.replace(/[^\d-]/g, ''), 10);
+    const n = Number.parseInt(s.replaceAll(/[^\d-]/g, ''), 10);
     return Number.isFinite(n) ? n : null;
   }
 

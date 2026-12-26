@@ -83,7 +83,7 @@ export default function UploadJcrSection() {
             <a href="https://www.scimagojr.com/journalrank.php" target="_blank" rel="noreferrer">
               scimagojr.com
             </a>
-            , using the <strong>Download data</strong> button. Upload it exactly as downloaded.
+            {', '}using the <strong>Download data</strong> button. Upload it exactly as downloaded.
           </p>
           <FormatExample
             columns={SJR_COLUMNS}

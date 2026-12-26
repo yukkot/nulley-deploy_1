@@ -158,6 +158,8 @@ export default function AdminOverview() {
         unresolved: unresolved.status === 'fulfilled' ? unresolved.value : null,
         latestJob: latest.status === 'fulfilled' ? latest.value?.job ?? null : null,
       });
+    }).catch((err) => {
+      if (alive) setState({ loading: false, status: null, statusError: err.message, unresolved: null, latestJob: null });
     });
     return () => {
       alive = false;

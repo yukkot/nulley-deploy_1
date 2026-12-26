@@ -20,7 +20,7 @@ export interface CategoryQuartile {
 
 /** "SCI-EXPANDED", "A&HCI", "scie"... → código estándar, o '' si no se reconoce. */
 export function normalizeEdition(raw: string): string {
-  const k = String(raw ?? '').toUpperCase().replace(/[^A-Z]/g, '');
+  const k = String(raw ?? '').toUpperCase().replaceAll(/[^A-Z]/g, '');
   if (k === 'SCIE' || k === 'SCIEXPANDED' || k === 'SCI') return 'SCIE';
   if (k === 'SSCI') return 'SSCI';
   if (k === 'AHCI') return 'AHCI';

@@ -125,8 +125,8 @@ export default function EnrichAuthorsSection() {
           )}
         </div>
         <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--muted)', lineHeight: 1.6 }}>
-          Without force, papers that could not be resolved in the last 30 days are skipped (network errors are always retried).
-          <strong> Force re-check</strong> retries them and also recomputes values previously filled in by Crossref/OpenAlex.
+          Without force, papers that could not be resolved in the last 30 days are skipped (network errors are always retried).{' '}
+          <strong>Force re-check</strong> retries them and also recomputes values previously filled in by Crossref/OpenAlex.
           Data from Web of Science, Scopus and manual publications is never overwritten.
         </p>
       </div>

@@ -22,8 +22,8 @@ function validateEditField(name, value) {
         return 'Must start with "https://"';
       break;
     case 'jif': {
-      const n = parseFloat(value.trim());
-      if (value.trim() && (isNaN(n) || n < 0 || n > 100))
+      const n = Number.parseFloat(value.trim());
+      if (value.trim() && (Number.isNaN(n) || n < 0 || n > 100))
         return 'Must be between 0 and 100';
       break;
     }
@@ -43,8 +43,8 @@ function validateEditForm(form) {
   if (form.url.trim() && !/^https?:\/\/.+/.test(form.url.trim()))
     return 'URL must start with "https://" or "http://".';
   if (form.jif.trim()) {
-    const n = parseFloat(form.jif.trim());
-    if (isNaN(n) || n < 0 || n > 100) return 'JIF must be between 0 and 100.';
+    const n = Number.parseFloat(form.jif.trim());
+    if (Number.isNaN(n) || n < 0 || n > 100) return 'JIF must be between 0 and 100.';
   }
   if (form.citedByCount !== '' && Number(form.citedByCount) < 0)
     return 'Citations cannot be negative.';
@@ -210,20 +210,20 @@ export default function ManagePublicationsSection() {
               // -- EDIT MODE --
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div className="field-group">
-                  <label className="field-label">Title *</label>
-                  <input className="field-input" name="title" value={editForm.title}
+                  <label htmlFor="edit-pub-title" className="field-label">Title *</label>
+                  <input id="edit-pub-title" className="field-input" name="title" value={editForm.title}
                     onChange={handleEditField} />
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px', gap: '0.6rem' }}>
                   <div className="field-group">
-                    <label className="field-label">Journal</label>
-                    <input className="field-input" name="journal" value={editForm.journal}
+                    <label htmlFor="edit-pub-journal" className="field-label">Journal</label>
+                    <input id="edit-pub-journal" className="field-input" name="journal" value={editForm.journal}
                       onChange={handleEditField} />
                   </div>
                   <div className="field-group">
-                    <label className="field-label">ISSN</label>
-                    <input className="field-input" name="issn" value={editForm.issn}
+                    <label htmlFor="edit-pub-issn" className="field-label">ISSN</label>
+                    <input id="edit-pub-issn" className="field-input" name="issn" value={editForm.issn}
                       onChange={handleEditField} onBlur={handleEditBlur} maxLength={9}
                       style={{ borderColor: editFieldErrors.issn ? '#dc2626' : undefined }} />
                     {editFieldErrors.issn && <span style={errStyle}>{editFieldErrors.issn}</span>}
@@ -232,22 +232,22 @@ export default function ManagePublicationsSection() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr 1fr', gap: '0.6rem' }}>
                   <div className="field-group">
-                    <label className="field-label">Year *</label>
-                    <select className="field-input" name="year" value={editForm.year}
+                    <label htmlFor="edit-pub-year" className="field-label">Year *</label>
+                    <select id="edit-pub-year" className="field-input" name="year" value={editForm.year}
                       onChange={handleEditField}>
                       {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
                     </select>
                   </div>
                   <div className="field-group">
-                    <label className="field-label">DOI</label>
-                    <input className="field-input" name="doi" value={editForm.doi}
+                    <label htmlFor="edit-pub-doi" className="field-label">DOI</label>
+                    <input id="edit-pub-doi" className="field-input" name="doi" value={editForm.doi}
                       onChange={handleEditField} onBlur={handleEditBlur}
                       style={{ borderColor: editFieldErrors.doi ? '#dc2626' : undefined }} />
                     {editFieldErrors.doi && <span style={errStyle}>{editFieldErrors.doi}</span>}
                   </div>
                   <div className="field-group">
-                    <label className="field-label">URL</label>
-                    <input className="field-input" name="url" value={editForm.url}
+                    <label htmlFor="edit-pub-url" className="field-label">URL</label>
+                    <input id="edit-pub-url" className="field-input" name="url" value={editForm.url}
                       onChange={handleEditField} onBlur={handleEditBlur}
                       style={{ borderColor: editFieldErrors.url ? '#dc2626' : undefined }} />
                     {editFieldErrors.url && <span style={errStyle}>{editFieldErrors.url}</span>}
@@ -256,23 +256,23 @@ export default function ManagePublicationsSection() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '130px 150px 130px', gap: '0.6rem' }}>
                   <div className="field-group">
-                    <label className="field-label">Quartile</label>
-                    <select className="field-input" name="quartile" value={editForm.quartile}
+                    <label htmlFor="edit-pub-quartile" className="field-label">Quartile</label>
+                    <select id="edit-pub-quartile" className="field-input" name="quartile" value={editForm.quartile}
                       onChange={handleEditField}>
                       <option value="">— No quartile —</option>
                       {QUARTILES.map((q) => <option key={q} value={q}>{q}</option>)}
                     </select>
                   </div>
                   <div className="field-group">
-                    <label className="field-label">JIF (0–100)</label>
-                    <input className="field-input" name="jif" value={editForm.jif}
+                    <label htmlFor="edit-pub-jif" className="field-label">JIF (0–100)</label>
+                    <input id="edit-pub-jif" className="field-input" name="jif" value={editForm.jif}
                       onChange={handleEditField} onBlur={handleEditBlur}
                       style={{ borderColor: editFieldErrors.jif ? '#dc2626' : undefined }} />
                     {editFieldErrors.jif && <span style={errStyle}>{editFieldErrors.jif}</span>}
                   </div>
                   <div className="field-group">
-                    <label className="field-label">Citations</label>
-                    <input className="field-input" type="number" name="citedByCount"
+                    <label htmlFor="edit-pub-citedByCount" className="field-label">Citations</label>
+                    <input id="edit-pub-citedByCount" className="field-input" type="number" name="citedByCount"
                       min="0" value={editForm.citedByCount}
                       onChange={handleEditField} onBlur={handleEditBlur}
                       style={{ borderColor: editFieldErrors.citedByCount ? '#dc2626' : undefined }} />
