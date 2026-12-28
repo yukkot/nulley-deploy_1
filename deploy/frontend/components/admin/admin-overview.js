@@ -58,6 +58,14 @@ function jcrRow(jcr) {
   const latest = jcr[0];
   const expected = expectedJcrYear();
   const detail = `${fmt(latest.journals)} journals, ${fmt(latest.withIndex)} with their WoS index.`;
+  if (!latest.withIndex) {
+    return {
+      tone: 'attention',
+      title: `JCR ${latest.year} is loaded without WoS indexes.`,
+      detail: 'Only SCIE and SSCI papers count as Web of Science, so WOS charts and totals stay empty. Upload the .xlsx or .csv export with its Editions column.',
+      action,
+    };
+  }
   if (latest.year < expected) {
     return {
       tone: 'attention',

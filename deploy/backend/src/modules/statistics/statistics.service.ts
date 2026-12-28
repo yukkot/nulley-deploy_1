@@ -5,7 +5,12 @@ import { Researcher } from '../researchers/entities/researcher.entity';
 import { PublicationDetail } from '../publication-details/entities/publication-detail.entity';
 import { CounterfactualImpact, QuartileDistribution, ResearcherYearlySeries, YearlyPublicationPoint } from './dto/chart.dto';
 import { dedupeByPriority } from '../publication-details/dedupe.util';
-import { resolvePlatformFilter } from '../publication-details/platform-filter.util';
+import {
+  PLATFORM_SOURCE_FILTERS,
+  countsOnPlatform,
+  resolvePlatform,
+} from '../publication-details/platform-filter.util';
+import { COUNTED_WOS_EDITIONS } from '../jcr-resolver/wos-edition.util';
 
 @Injectable()
 export class StatisticsService {
@@ -26,17 +31,31 @@ export class StatisticsService {
    * antes, cada vista deduplica dentro de su propio universo y el paper
    * aparece en las dos, que es lo que el usuario espera ver.
    *
-   * Devuelve también los parámetros para `query(sql, params)`: el fragmento
-   * jsonb va como bind param, nunca interpolado en el SQL.
+   * En WOS, además, la revista tiene que estar en SCIE o SSCI (misma regla
+   * que countsOnPlatform). El índice se mira en todas las filas del mismo
+   * paper, porque puede estar solo en la que llegó por Scopus.
+   *
+   * Devuelve también los parámetros para `query(sql, params)`: los valores
+   * van como bind params, nunca interpolados en el SQL.
    */
   private static dedupedCte(platform?: string | null): {
     cte: string;
-    params: string[];
+    params: unknown[];
   } {
-    const filter = resolvePlatformFilter(platform);
+    const code = resolvePlatform(platform);
+    const params: unknown[] = code ? [PLATFORM_SOURCE_FILTERS[code]] : [];
+    let where = code ? 'WHERE sources @> $1::jsonb' : '';
+    let countedColumn = '';
+    if (code === 'WOS') {
+      params.push([...COUNTED_WOS_EDITIONS]);
+      countedColumn = `,
+        bool_or(string_to_array(k."jcrEditions", ';') && $2::text[])
+          OVER (PARTITION BY k.dedupe_key) AS has_counted_edition`;
+      where += ' AND has_counted_edition';
+    }
     return {
       cte: `
-    WITH ranked AS (
+    WITH keyed AS (
       SELECT pd.*,
         GREATEST(
           CASE WHEN pd.sources @> '[{"platform":"WOS"}]'    THEN 3 ELSE 0 END,
@@ -49,15 +68,19 @@ export class StatisticsService {
           ELSE 'ty:' || regexp_replace(lower(pd.title), '[^a-z0-9]', '', 'g') || '|' || pd.year
         END AS dedupe_key
       FROM publication_details pd
-      ${filter ? 'WHERE pd.sources @> $1::jsonb' : ''}
+    ),
+    ranked AS (
+      SELECT k.*${countedColumn}
+      FROM keyed k
     ),
     deduped AS (
       SELECT DISTINCT ON (dedupe_key) *
       FROM ranked
+      ${where}
       ORDER BY dedupe_key, source_rank DESC, "citedByCount" DESC
     )
   `,
-      params: filter ? [filter] : [],
+      params,
     };
   }
 
@@ -153,8 +176,7 @@ export class StatisticsService {
       if (otherUcnAuthors.size === 0) {
         exclusive += 1;
         citationsLost += pub.citedByCount;
-        StatisticsService.addQuartile(quartileLost, pub.quartile, pub.documentType);
-        StatisticsService.addQuartile(sjrQuartileLost, pub.sjrQuartile, pub.documentType);
+        StatisticsService.addLostQuartiles(quartileLost, sjrQuartileLost, pub);
         const y = yearlyMap.get(pub.year) ?? { publications: 0, citations: 0 };
         y.publications += 1;
         y.citations += pub.citedByCount;
@@ -230,8 +252,7 @@ export class StatisticsService {
       if (allAbsent) {
         publicationsLost += 1;
         citationsLost += pub.citedByCount ?? 0;
-        StatisticsService.addQuartile(quartileLost, pub.quartile, pub.documentType);
-        StatisticsService.addQuartile(sjrQuartileLost, pub.sjrQuartile, pub.documentType);
+        StatisticsService.addLostQuartiles(quartileLost, sjrQuartileLost, pub);
         if (pub.year) {
           const y = yearlyMap.get(pub.year) ?? { publications: 0, citations: 0 };
           y.publications += 1;
@@ -256,6 +277,20 @@ export class StatisticsService {
       sjrQuartileDistributionLost: sjrQuartileLost,
       yearlyImpactLost,
     };
+  }
+
+  /** Cada ranking suma solo los papers que cuentan en su plataforma. */
+  private static addLostQuartiles(
+    jcr: QuartileDistribution,
+    sjr: QuartileDistribution,
+    pub: PublicationDetail,
+  ): void {
+    if (countsOnPlatform(pub, 'WOS')) {
+      StatisticsService.addQuartile(jcr, pub.quartile, pub.documentType);
+    }
+    if (countsOnPlatform(pub, 'SCOPUS')) {
+      StatisticsService.addQuartile(sjr, pub.sjrQuartile, pub.documentType);
+    }
   }
 
   /**

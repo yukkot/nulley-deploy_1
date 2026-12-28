@@ -10,6 +10,15 @@
 export const WOS_EDITIONS = ['SCIE', 'SSCI', 'AHCI', 'ESCI'] as const;
 export type WosEdition = (typeof WOS_EDITIONS)[number];
 
+/** Índices que cuentan como WOS. AHCI y ESCI se guardan y se listan, pero no suman. */
+export const COUNTED_WOS_EDITIONS: readonly WosEdition[] = ['SCIE', 'SSCI'];
+
+/** `editions` viene como se guarda en la base: "SCIE;SSCI" o null. */
+export function hasCountedEdition(editions: string | null | undefined): boolean {
+  const list = (editions ?? '').split(';');
+  return COUNTED_WOS_EDITIONS.some((e) => list.includes(e));
+}
+
 /** Una categoría del JCR con su edición y su cuartil JIF en esa categoría. */
 export interface CategoryQuartile {
   category: string;

@@ -7,7 +7,7 @@ import { JcrResolverService } from '../jcr-resolver/jcr-resolver.service';
 import { SjrResolverService } from '../sjr-resolver/sjr-resolver.service';
 import { UpsertPublicationDetailInput } from './dto/upsert-publication-detail.dto';
 import { dedupeByPriority } from './dedupe.util';
-import { resolvePlatformFilter } from './platform-filter.util';
+import { countsOnPlatform, resolvePlatform } from './platform-filter.util';
 import { firstAuthorSourceFor, isExternalFirstAuthorSource } from './first-author-source';
 import { mergeDocumentType } from './document-type.util';
 
@@ -325,31 +325,23 @@ export class PublicationDetailsService {
 
   /**
    * `platform` (ALL | WOS | SCOPUS) restringe el resultado a las
-   * publicaciones indexadas en esa plataforma. Igual que en el CTE de
-   * estadísticas, el filtro va ANTES de deduplicar: si no, un paper que
-   * quedó como dos filas y perdió la dedup contra la de WOS desaparecería
-   * de la vista de Scopus, y el listado ya no cuadraría con el conteo de la
-   * barra del gráfico.
+   * publicaciones que cuentan en esa plataforma (ver countsOnPlatform), para
+   * que el listado cuadre con la barra del gráfico. Se filtra DESPUÉS de
+   * deduplicar: la fusión junta las fuentes y el índice WoS de las filas
+   * repetidas, así que un paper guardado dos veces no se pierde en ninguna
+   * de las dos vistas.
    */
   async findByResearcher(
     researcherId: string,
     platform?: string | null,
   ): Promise<PublicationDetail[]> {
-    const platformFilter = resolvePlatformFilter(platform);
+    const platformCode = resolvePlatform(platform);
 
-    const query = this.publicationRepository
+    const pubs = await this.publicationRepository
       .createQueryBuilder('pd')
       .innerJoin('pd.authorships', 'auth')
       .innerJoin('auth.profile', 'profile')
-      .where('profile.researcher_id = :researcherId', { researcherId });
-
-    if (platformFilter) {
-      query.andWhere('pd.sources @> CAST(:platformFilter AS jsonb)', {
-        platformFilter,
-      });
-    }
-
-    const pubs = await query
+      .where('profile.researcher_id = :researcherId', { researcherId })
       .leftJoinAndSelect('pd.authorships', 'a2')
       .leftJoinAndSelect('a2.profile', 'p2')
       .leftJoinAndSelect('p2.researcher', 'r2')
@@ -357,7 +349,8 @@ export class PublicationDetailsService {
       .orderBy('pd.year', 'DESC')
       .addOrderBy('pd.title', 'ASC')
       .getMany();
-    return dedupeByPriority(pubs);
+    const unique = dedupeByPriority(pubs);
+    return platformCode ? unique.filter((p) => countsOnPlatform(p, platformCode)) : unique;
   }
 
   async findAll(): Promise<PublicationDetail[]> {

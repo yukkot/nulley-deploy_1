@@ -60,10 +60,10 @@ export default function UploadJcrSection() {
               <>The header row is found on its own: the first row that has <strong>Journal name</strong> or <strong>ISSN</strong>.</>,
               <>Each journal needs an <strong>ISSN</strong> or an <strong>eISSN</strong>. <strong>N/A</strong> counts as empty; journals with neither are skipped.</>,
               <>The impact factor column is named after the edition (<strong>2025 JIF</strong>, <strong>2026 JIF</strong>…). Any year works.</>,
-              <><strong>Editions</strong> holds the WoS index: SCIE, SSCI, AHCI or ESCI, separated by <strong>;</strong> or <strong>,</strong>.</>,
+              <><strong>Editions</strong> holds the WoS index: SCIE, SSCI, AHCI or ESCI, separated by <strong>;</strong> or <strong>,</strong>. Only SCIE and SSCI papers count in the WOS charts and totals.</>,
               <>Also read if present: <strong>Publisher</strong>, <strong>Category quartiles JSON</strong> (quartile per category) and <strong>JCR year</strong>, which wins over the year typed above.</>,
               <>Uploading the same year again replaces it. The JCR quartile takes precedence over the Scimago one.</>,
-              <>The older JSON list (<strong>rank</strong>, <strong>journalName</strong>, <strong>publisher</strong>, <strong>issn</strong>, <strong>jif</strong>, <strong>quartile</strong>) still works, without index or categories.</>,
+              <>The older JSON list (<strong>rank</strong>, <strong>journalName</strong>, <strong>publisher</strong>, <strong>issn</strong>, <strong>jif</strong>, <strong>quartile</strong>) still works, but it has no index, so no paper would count in the WOS charts and totals.</>,
             ]}
           />
         </div>

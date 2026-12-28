@@ -28,13 +28,13 @@ const PLATFORM_COLORS = {
 
 const PLATFORM_SERIES_LABELS = {
   ALL: 'All (deduplicated)',
-  WOS: 'Web of Science',
+  WOS: 'Web of Science (SCIE/SSCI)',
   SCOPUS: 'Scopus',
 };
 
 const PLATFORM_TITLES = {
   ALL: 'Every publication, deduplicated across platforms',
-  WOS: 'Only publications indexed in Web of Science',
+  WOS: 'Only Web of Science papers in SCIE or SSCI journals',
   SCOPUS: 'Only publications indexed in Scopus',
 };
 
@@ -273,7 +273,7 @@ export default function YearlyPerResearcherChart() {
 
   const hasData = sortedYears.length > 0;
 
-  const platformLabel = platform === 'WOS' ? 'Web of Science' : platform === 'SCOPUS' ? 'Scopus' : '';
+  const platformLabel = platform === 'ALL' ? '' : PLATFORM_SERIES_LABELS[platform];
 
   async function handleBarClick({ label }) {
     const year = parseInt(label, 10);

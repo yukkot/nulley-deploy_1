@@ -2,6 +2,7 @@ import { fetchAPI } from '@/lib/fetch-api';
 import mockData from '@/lib/mock-academics.json';
 import AcademicsList from '@/components/academics-list';
 import { firstAuthorLabel, isFirstAuthorFlag } from '@/lib/authorship';
+import { countsOnPlatform } from '@/lib/platform-count';
 
 export const metadata = {
   title: 'Our Academics | Nulley'
@@ -79,6 +80,10 @@ function buildPlatformYearSummary(researchers, allPublications, groupedByResearc
       if (!rid || !platformCode) continue;
 
       yearsSet.add(pub.year);
+
+      // En WOS solo suman SCIE y SSCI. El resto sigue en la hoja
+      // "WOS Publications" con su índice a la vista.
+      if (platformCode === 'WOS' && !countsOnPlatform(pub, 'WOS')) continue;
 
       const seenKey = `${rid}|${platformCode}|${pub.id ?? pub.doi ?? pub.title}`;
       if (seenPerResearcherPlatform.has(seenKey)) continue;

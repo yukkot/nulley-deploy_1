@@ -25,8 +25,9 @@ export class StatisticsController {
    * → Publications per year per researcher (deduplicated across platforms,
    *   counts each paper once even if co-authored by multiple UCN people).
    *
-   * `platform` restringe el conteo a las publicaciones indexadas en esa
-   * plataforma. Ausente o ALL cuenta todas. Un valor desconocido es 400.
+   * `platform` restringe el conteo a las publicaciones de esa plataforma; en
+   * WOS solo suman las de revistas SCIE o SSCI. Ausente o ALL cuenta todas.
+   * Un valor desconocido es 400.
    */
   @Get('yearly-per-researcher')
   yearlyPerResearcher(@Query('platform') platform?: string) {

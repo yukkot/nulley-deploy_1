@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { countsOnPlatform } from './platform-count';
 
 const SOURCE_PRIORITY = { WOS: 3, SCOPUS: 2, ORCID: 1 };
 
@@ -107,12 +108,13 @@ function buildSummaryRows(academics) {
       // plataformas tiene cuartil en las dos y debe contar en las dos.
       // Decidir por sources[0] descartaba el SJR de todo paper que además
       // estuviera en WOS, y dejaba el resumen global inconsistente con las
-      // hojas por plataforma.
-      if (p.quartile && qJcr[p.quartile] !== undefined) qJcr[p.quartile]++;
-      if (p.sjrQuartile && qSjr[p.sjrQuartile] !== undefined) qSjr[p.sjrQuartile]++;
+      // hojas por plataforma. En WOS solo suman SCIE y SSCI.
+      const onWos = countsOnPlatform(p, 'WOS');
+      if (onWos && p.quartile && qJcr[p.quartile] !== undefined) qJcr[p.quartile]++;
+      if (countsOnPlatform(p, 'SCOPUS') && p.sjrQuartile && qSjr[p.sjrQuartile] !== undefined) qSjr[p.sjrQuartile]++;
 
-      const jifNum = parseFloat(p.jif);
-      if (!Number.isNaN(jifNum)) { jifSum += jifNum; jifCount++; }
+      const jifNum = Number.parseFloat(p.jif);
+      if (onWos && !Number.isNaN(jifNum)) { jifSum += jifNum; jifCount++; }
     }
     summaryRows.push({
       'Academic': a.fullName,
@@ -392,13 +394,17 @@ export function exportToExcel(
 }
 
 // Hoja de fuentes: los términos de uso del JCR (Clarivate) exigen citar la
-// fuente cuando se reproducen sus datos (JIF y cuartiles JCR).
+// fuente cuando se reproducen sus datos (JIF y cuartiles JCR). La nota explica
+// por qué los totales de WOS son menores que las filas de "WOS Publications".
 function buildSourcesSheet() {
   const ws = XLSX.utils.aoa_to_sheet([
     ['Data', 'Source'],
     ['Journal Impact Factor (JIF), Quartile (JCR)', 'Journal Citation Reports™, Clarivate'],
+    [],
+    ['Note', 'Detail'],
+    ['WOS totals, JCR quartile counts and average JIF', 'Only papers in SCIE or SSCI journals are counted. Other WOS papers stay listed with their WoS Index.'],
   ]);
-  ws['!cols'] = [{ wch: 45 }, { wch: 40 }];
+  ws['!cols'] = [{ wch: 48 }, { wch: 95 }];
   return ws;
 }
 

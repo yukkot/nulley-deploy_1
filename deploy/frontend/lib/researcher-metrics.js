@@ -1,4 +1,5 @@
 import { firstAuthorFrom, ownAuthorships } from './authorship';
+import { countsOnPlatform, isIndexedIn } from './platform-count';
 
 const QUARTILE_KEYS = ['Q1', 'Q2', 'Q3', 'Q4'];
 
@@ -28,6 +29,18 @@ function addFirstAuthorFlag(counts, flag) {
   else counts.unknown += 1;
 }
 
+/**
+ * Porcentaje en Q1 sobre los papers que cuentan en esa plataforma, sin
+ * redondear. Un %Q1 por ranking: son universos distintos (una revista puede
+ * ser Q1 en JCR y Q2 en SJR), así que promediarlos o quedarse con uno mentiría.
+ */
+export function q1Percent(publications, platform) {
+  const field = platform === 'WOS' ? 'quartile' : 'sjrQuartile';
+  const counted = publications.filter((p) => countsOnPlatform(p, platform));
+  if (counted.length === 0) return 0;
+  return (counted.filter((p) => p[field] === 'Q1').length / counted.length) * 100;
+}
+
 export function computeMetrics(publications, researcherId = null) {
   const pubs = Array.isArray(publications) ? publications : [];
   const total = pubs.length;
@@ -39,6 +52,7 @@ export function computeMetrics(publications, researcherId = null) {
   const journalCounts = new Map();
   let withJif = 0;
   let jifSum = 0;
+  let wosNotCounted = 0;
 
   // Quien es primer autor es un dato del paper, no de la plataforma que lo
   // indexa: se usa el veredicto de WOS y, si no hay, el de cualquier otra
@@ -49,13 +63,16 @@ export function computeMetrics(publications, researcherId = null) {
   for (const p of pubs) {
     citations += p.citedByCount || 0;
 
-    addQuartile(quartileCounts, p.quartile, p.documentType);
-    addQuartile(sjrQuartileCounts, p.sjrQuartile, p.documentType);
+    // Cada ranking mira solo los papers de su plataforma.
+    const onWos = countsOnPlatform(p, 'WOS');
+    if (onWos) addQuartile(quartileCounts, p.quartile, p.documentType);
+    else if (isIndexedIn(p, 'WOS')) wosNotCounted += 1;
+    if (countsOnPlatform(p, 'SCOPUS')) addQuartile(sjrQuartileCounts, p.sjrQuartile, p.documentType);
 
     if (p.year) byYear.set(p.year, (byYear.get(p.year) || 0) + 1);
     if (p.journal) journalCounts.set(p.journal, (journalCounts.get(p.journal) || 0) + 1);
 
-    if (p.jif) {
+    if (onWos && p.jif) {
       const n = parseFloat(String(p.jif).replace('<', ''));
       if (Number.isFinite(n)) { withJif += 1; jifSum += n; }
     }
@@ -72,10 +89,8 @@ export function computeMetrics(publications, researcherId = null) {
     }
   }
 
-  // Un %Q1 por ranking: son universos distintos (una revista puede ser Q1
-  // en JCR y Q2 en SJR), asi que promediarlos o quedarse con uno mentiria.
-  const q1Pct = total > 0 ? Math.round((quartileCounts.Q1 / total) * 100) : 0;
-  const sjrQ1Pct = total > 0 ? Math.round((sjrQuartileCounts.Q1 / total) * 100) : 0;
+  const q1Pct = Math.round(q1Percent(pubs, 'WOS'));
+  const sjrQ1Pct = Math.round(q1Percent(pubs, 'SCOPUS'));
   const avgJif = withJif > 0 ? jifSum / withJif : null;
 
   const topJournals = Array.from(journalCounts.entries())
@@ -95,6 +110,7 @@ export function computeMetrics(publications, researcherId = null) {
     sjrQ1Pct,
     avgJif,
     withJif,
+    wosNotCounted,
     topJournals,
     yearlyCounts,
     firstAuthorCounts,

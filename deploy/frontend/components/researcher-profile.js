@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { fetchAPI } from '@/lib/fetch-api';
 import { computeMetrics, dedupePublications } from '@/lib/researcher-metrics';
+import { countsOnPlatform } from '@/lib/platform-count';
 import { exportAcademicsToExcel, buildPlatformRowFromProfiles } from '@/lib/export-excel';
 import SimpleChart from '@/components/simple-chart';
 import ContentCard from '@/components/content-card';
@@ -26,13 +27,13 @@ const CHART_PLATFORMS = ['ALL', 'WOS', 'SCOPUS'];
 
 const CHART_PLATFORM_TITLES = {
   ALL: 'Every publication, deduplicated across platforms',
-  WOS: 'Only publications indexed in Web of Science',
+  WOS: 'Only Web of Science papers in SCIE or SSCI journals',
   SCOPUS: 'Only publications indexed in Scopus',
 };
 
 const CHART_PLATFORM_LABELS = {
   ALL: 'All (deduplicated)',
-  WOS: 'Web of Science',
+  WOS: 'Web of Science (SCIE/SSCI)',
   SCOPUS: 'Scopus',
 };
 
@@ -45,20 +46,17 @@ const CHART_PLATFORM_COLORS = {
 };
 
 function pubIsFrom(pub, platform) {
-  if (platform === 'ALL') return true;
-  return (pub.sources || []).some(
-    (s) => (s.platform || '').toUpperCase() === platform,
-  );
+  return platform === 'ALL' || countsOnPlatform(pub, platform);
 }
 
 
 const QUARTILE_CAPTIONS = {
-  WOS: 'JCR quartile (Web of Science). Source: Journal Citation Reports™, Clarivate.',
+  WOS: 'JCR quartile (Web of Science). Only SCIE and SSCI journals count. Source: Journal Citation Reports™, Clarivate.',
   SCOPUS: 'SJR best quartile (Scimago, built on Scopus) — the best quartile the journal reaches in any of its categories.',
 };
 
 const QUARTILE_EMPTY = {
-  WOS: 'No JCR quartiles for these publications. Upload the JCR file from Admin → Upload JCR.',
+  WOS: 'No Web of Science papers in SCIE or SSCI journals with a JCR quartile. If some are missing, upload the JCR file with its Editions column from Admin → Upload JCR.',
   SCOPUS: 'No Scimago (SJR) quartiles yet. They come from data/scimago_journal_rank.csv on the server; after adding or replacing that file, re-apply the metrics so existing publications pick it up.',
 };
 
@@ -383,8 +381,8 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
 
       {/* QUARTILE DONUT + FIRST AUTHOR DONUT + TOP JOURNALS */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
-        {/* Un donut por ranking, sobre el MISMO conjunto de papers, para que
-            los dos porcentajes se puedan comparar directamente. */}
+        {/* Un donut por ranking, cada uno solo con los papers que cuentan en
+            su plataforma (ver lib/platform-count.js). */}
         <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>
           <div style={donutHeaderStyle}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>WOS quartile distribution</h3>
@@ -397,6 +395,11 @@ export default function ResearcherProfile({ researcherId, fullName, profiles, gl
             hide={['conference', 'none']}
           />
           <p style={donutCaptionStyle}>{QUARTILE_CAPTIONS.WOS}</p>
+          {metrics.wosNotCounted > 0 && (
+            <p style={donutCaptionStyle}>
+              {`${metrics.wosNotCounted} more WOS ${metrics.wosNotCounted === 1 ? 'paper is' : 'papers are'} not counted: AHCI, ESCI, proceedings or no known index.`}
+            </p>
+          )}
         </div>
 
         <div style={{ background: 'var(--surface-panel)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.25rem' }}>

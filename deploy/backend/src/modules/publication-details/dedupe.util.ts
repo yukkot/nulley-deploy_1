@@ -43,6 +43,8 @@ const FILLABLE_FIELDS = [
   'sjrQuartile',
   'jif',
   'jcrYear',
+  'jcrEditions',
+  'jcrCategories',
 ] as const;
 
 type DedupeCandidate = {

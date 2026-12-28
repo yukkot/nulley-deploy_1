@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { fetchAPI } from '@/lib/fetch-api';
 import mockData from '@/lib/mock-academics.json';
 import ResearcherProfile from '@/components/researcher-profile';
+import { q1Percent } from '@/lib/researcher-metrics';
 
 export const metadata = {
   title: 'Researcher Detail | Nulley',
@@ -58,13 +59,11 @@ async function computeGlobalAverage() {
       const total = pubs.length;
       if (total === 0) continue;
       const citations = pubs.reduce((s, p) => s + (p.citedByCount || 0), 0);
-      // Los dos rankings por separado, nunca mezclados en un solo %Q1.
-      const q1 = pubs.filter((p) => p.quartile === 'Q1').length;
-      const sjrQ1 = pubs.filter((p) => p.sjrQuartile === 'Q1').length;
       sumPubs += total;
       sumCitations += citations;
-      sumQ1Pct += (q1 / total) * 100;
-      sumSjrQ1Pct += (sjrQ1 / total) * 100;
+      // Los dos rankings por separado, nunca mezclados en un solo %Q1.
+      sumQ1Pct += q1Percent(pubs, 'WOS');
+      sumSjrQ1Pct += q1Percent(pubs, 'SCOPUS');
       counted += 1;
     }
 
